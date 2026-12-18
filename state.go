@@ -458,7 +458,8 @@ func updateXP(data *Dict, now V) *Dict {
 	}
 	sids := sid.(string)
 	cur := dget(or(st.Get("sessions"), NewDict()), sids)
-	if c, ok := cur.(*Dict); ok && eq(c.Get("lines"), lines) && eq(c.Get("api"), api) && lt(sub(now, c.GetOr("seen", I(0))), I(3600)) {
+	// 記録済みの最大値を超えていなければ書かない（同じ会話を開いた古い窓の、小さい累計もここで抜ける）
+	if c, ok := cur.(*Dict); ok && le(lines, c.Get("lines")) && le(api, c.Get("api")) && lt(sub(now, c.GetOr("seen", I(0))), I(3600)) {
 		return st
 	}
 	try(func() {
@@ -473,16 +474,24 @@ func updateXP(data *Dict, now V) *Dict {
 			oldLv, _, _ := levelOf(xp)
 			cur := sessions.Get(sids)
 			var gain V = I(0)
+			// 会話ごとに累計の最大値を覚え、超えた分だけを足す。同じ会話を 2 つの窓で開くと（claude --continue など）、
+			// 窓ごとに違う累計が交互に届く。小さい値で上書きすると、差の分が毎秒くり返し加算されてしまう。
+			// /clear では会話の ID が変わるので、起点の取り直しは要らない。
+			maxLines, maxAPI := lines, api
 			if c, ok := cur.(*Dict); ok {
 				ol, oa := c.GetOr("lines", I(0)), c.GetOr("api", I(0))
 				if ge(lines, ol) {
 					gain = add(gain, pyIntConv(sub(lines, ol)))
+				} else if lt(lines, ol) {
+					maxLines = ol
 				}
 				if ge(api, oa) {
 					gain = add(gain, pyIntConv(sub(floordiv(api, I(API_MS_PER_XP)), floordiv(oa, I(API_MS_PER_XP)))))
+				} else if lt(api, oa) {
+					maxAPI = oa
 				}
 			}
-			sessions.Set(sids, dictOf("lines", lines, "api", api, "seen", now))
+			sessions.Set(sids, dictOf("lines", maxLines, "api", maxAPI, "seen", now))
 			kept := NewDict()
 			for _, k := range sessions.keys {
 				v := sessions.m[k]
