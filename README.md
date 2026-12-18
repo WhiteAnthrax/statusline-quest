@@ -20,10 +20,11 @@
 
 ## できること
 
-- **30 秒ごとに出来事が 1 つ起きる**: 戦闘、釣り、旅の魔法使い（Claude Code の小技を教えてくれる）、旅の商人、こいぬ、ねこ、穴掘り、料理、にわか雨、村、ちびドラゴンなど。夜だけ流れ星、季節ごとに正月・バレンタイン・七夕・夏の花火・ハロウィン・クリスマスの行事も起きる
+- **大陸を旅する物語**: 舞台は「コードの大陸」。騎士は大陸をむしばむ「バグの王」を追って、作業した時間に応じて 6 つの地方（はじまりの草原・ささやきの森・こはくの砂丘・しろがね雪原・ほのおの山道・星ふる丘）を順に進む。地方ごとに草原の色・出やすい敵・独り言が変わり、章の物語は冒険の書で読める。最後の地方の先は 2 周目へ
+- **30 秒ごとに出来事が 1 つ起きる**: 戦闘、釣り、古い石碑（地方の言い伝えを集められる。全 18 個）、吟遊詩人（騎士の冒険を歌にする）、旅の魔法使い（Claude Code の小技を教えてくれる）、旅の商人、こいぬ、ねこ、穴掘り、料理、にわか雨、村、ちびドラゴンなど。夜だけ流れ星、季節ごとに正月・バレンタイン・七夕・夏の花火・ハロウィン・クリスマスの行事も起きる
 - **作業に反応する**（hook を入れたときだけ）: 反応の一覧は「入れ方」の手順 3 の表にあります。出来事・経験値・ゴールド・図鑑は hook が無くても動きます
 - **育つ**: 経験値（変更した行数と、Claude が考えていた時間で増える）でレベルが上がり、鎧の色が変わる。ゴールドを貯めると、旅の商人からより強い剣を買える
-- **集める**: 図鑑（敵・魚・掘り出し物の 31 種）、称号 29 種、仲間（こいぬ・ねこ・ぷるぷる＝スライム。出来事で何度も会うと仲間になり、仲間になった全員が騎士の後ろに並んでついてくる。ぷるぷるは色ごとに性質が違う）、毎日変わるクエスト
+- **集める**: 図鑑（敵・魚・掘り出し物の 31 種）、称号 31 種、仲間（こいぬ・ねこ・ぷるぷる＝スライム。出来事で何度も会うと仲間になり、仲間になった全員が騎士の後ろに並んでついてくる。ぷるぷるは色ごとに性質が違う）、毎日変わるクエスト
 - **景色が変わる**: 昼・夕方・夜（ほたる）、冬は雪、4 月は桜
 
 Claude Code を複数の窓で同時に使っても、冒険は 1 つです。どの窓にも同じ騎士と同じ出来事が出て、進む速さは窓の数で変わりません（作業への反応とバグの魔物は窓ごと、経験値は窓ごとの作業量の合計）。
@@ -174,10 +175,11 @@ That is 6 rows with `HERO_MODE=octant` and 10 rows by default. The field is hidd
 
 ### Features
 
-- **An event every 30 seconds**: battles, fishing, a wandering wizard who shares Claude Code tips, a merchant, a puppy, a cat, digging, cooking, rain showers, villages, a baby dragon, and more. Shooting stars at night, plus seasonal events (New Year, Valentine's Day, Tanabata, summer fireworks, Halloween, Christmas).
+- **A journey across a continent**: the knight chases the Bug King across six regions (meadow, whispering forest, amber dunes, silver snowfield, fire mountain path, starfall hill), advancing with the time you spend working. Each region has its own colors, enemies and chatter, and its chapter of the story is in the adventure log. After the last region, a new lap begins.
+- **An event every 30 seconds**: battles, fishing, ancient steles (collect 18 pieces of regional lore), a bard who turns your adventure into song, a wandering wizard who shares Claude Code tips, a merchant, a puppy, a cat, digging, cooking, rain showers, villages, a baby dragon, and more. Shooting stars at night, plus seasonal events (New Year, Valentine's Day, Tanabata, summer fireworks, Halloween, Christmas).
 - **Reacts to your session** (only with the hooks installed): see the table in step 3 of Install. Events, experience, gold and the collection work without hooks.
 - **Progression**: experience (from changed lines and Claude's thinking time) raises your level and changes the armor color. Save gold to buy stronger swords from the merchant.
-- **Collections**: a collection of 31 entries (enemies, fish and finds), 29 titles, companions (puppy, cat, slime; meet one often enough and it joins you, and every companion follows behind the knight; each slime color has its own trait) and a daily quest.
+- **Collections**: a collection of 31 entries (enemies, fish and finds), 31 titles, companions (puppy, cat, slime; meet one often enough and it joins you, and every companion follows behind the knight; each slime color has its own trait) and a daily quest.
 - **Scenery**: day, evening and night (with fireflies), snow in winter, cherry blossoms in April.
 
 If you run Claude Code in several terminals, they all share one adventure: every window shows the same knight and the same events, and extra windows do not speed it up (session reactions and the Bug Monster are per window; experience adds up across windows).

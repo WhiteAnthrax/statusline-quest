@@ -77,7 +77,70 @@ PATH_TOP = 12   # 道が始まる段（ドット）
 THEMES = {"day": (GRASS, GRASS_D, PATH, PATH_D, 16),
           "evening": (143, 137, PATH, PATH_D, 16),
           "night": (22, 28, 58, 94, 231)}
-THEME = ["day", 0]  # 描く前に scene が（景色の名前, 時刻）を入れる
+THEME = ["day", 0, 0]  # 描く前に scene が（景色の名前, 時刻, 地方の番号）を入れる
+
+# ---- コードの大陸の地方。作業した周期の数（journey）で順に進み、最後まで行くと次の周へ
+# （名前, 着く周期, 昼の色（草, 草のかげ, 道, 小石）, 夜の色, 出やすい敵, 章の文, 独り言, 石碑の言い伝え）
+REGIONS = [
+    ("はじまりの草原", 0, None, None, None,
+     "王都をたった騎士は、大陸をむしばむ『バグの王』のうわさを追って旅に出た。",
+     ["王都が もう あんなに小さい", "はじまりの草原は 風がやさしい", "まずは ぷるぷるで 腕ならしだ",
+      "旅の しおりを 書いておこう"],
+     ["『はじめに 仕様あり。仕様は 人と共にあった』", "『小さく ためし、小さく なおせ』",
+      "『名前は 体をあらわす。よく 名づけよ』"]),
+    ("ささやきの森", 240, (29, 22, 137, 94), (23, 22, 94, 58), "きのこ",
+     "木々が古い呪文（レガシーコード）をささやく森。だれも書いた者を知らない呪文が、今も動いている。",
+     ["木が なにか ささやいている…", "この呪文、だれが書いたんだ…", "森の奥で コメントが光っている",
+      "道に まよわないように 目印を…", "きのこが こっちを見ている"],
+     ["『動いているものに 手を ふれるな…ただし テストがあれば 別』", "『この呪文を 書いた者は もういない』",
+      "『読めぬ呪文は、読める呪文に 書き直せ』"]),
+    ("こはくの砂丘", 720, (222, 179, 137, 94), (100, 58, 94, 52), "へび",
+     "砂にうもれた古い神殿。かつての勇者たちが残したテストが、今も砂の下で答えを待っている。",
+     ["のどが かわいた…", "砂の下に 何か うまっている", "しんきろう…いや、ビルドの光か",
+      "足あとが すぐ消えてしまう", "神殿の 柱が 見えてきた"],
+     ["『赤から 緑へ。それが 勇者の道』", "『テストなき 変更は 砂の城』", "『落ちたテストは、うそをつかない』"]),
+    ("しろがね雪原", 1440, (153, 110, 145, 103), (61, 60, 59, 95), "おばけ",
+     "すべてが凍りついた大地。ここでは、だれも書きかえない変数が、時を止めて眠っている。",
+     ["はく息が しろい", "雪に 足あとを のこしていこう", "こおりの下で 何かが 動いた",
+      "たき火が こいしい…", "しずかだ…ログも 出ていない"],
+     ["『変わらぬものは、こおらせておけ』", "『こおった値は、だれにも こわせない』",
+      "『とける前に、写しを とっておけ』"]),
+    ("ほのおの山道", 2400, (130, 94, 180, 137), (52, 88, 94, 58), "こうもり",
+     "火を吹く山。ちびドラゴンたちのすみかで、ここをこえた者だけがバグの王の城を見るという。",
+     ["あつい…鎧が やけそうだ", "どこかで ドラゴンが ないている", "岩が ごろごろ 落ちてくる",
+      "ここを こえれば 城が見えるはず", "溶岩に 本番環境を 落とさないように…"],
+     ["『火の中で こそ、手順書が 光る』", "『本番に ふれる前に、ためしの山で ためせ』",
+      "『もどれる道を 先に つくれ』"]),
+    ("星ふる丘", 3600, (97, 61, 146, 103), (54, 53, 60, 59), "おばけ",
+     "バグの王の城を見おろす丘。流れ星が、旅人の願いをとどけてくれるという。",
+     ["城が 見える…あれが バグの王の…", "星が ちかい", "ここまで 来たんだな",
+      "みんな、もう少しだ", "流れ星に 願いを…"],
+     ["『バグの王は ほろびぬ。ただ ねむるだけ』", "『王を ねむらせるのは、ひとつひとつの 小さな修正』",
+      "『旅を 終えた者は、また はじまりの草原へ』"]),
+]
+LAP = 4800  # 1 周の周期の数（約 40 時間ぶんの作業）
+LORE = [(i, j, r[7][j]) for i, r in enumerate(REGIONS) for j in range(len(r[7]))]
+
+
+def region_of(steps):
+    """作業した周期の数 → （地方の番号, 周の数（0 から））。HERO_REGION=<番号> で固定できる（試験用）。"""
+    fixed = os.environ.get("HERO_REGION")
+    if fixed and fixed.isdigit() and int(fixed) < len(REGIONS):
+        return int(fixed), 0
+    lap, r = divmod(max(0, steps), LAP)
+    idx = max(i for i, reg in enumerate(REGIONS) if r >= reg[1])
+    return idx, lap
+
+
+def region_palette(theme, idx):
+    """景色の名前と地方 → （草, 草のかげ, 道, 小石, 文字の色）。"""
+    base = THEMES[theme]
+    reg = REGIONS[idx] if 0 <= idx < len(REGIONS) else REGIONS[0]
+    if reg[2] is None:
+        return base
+    if theme == "night":
+        return (*reg[3], base[4])
+    return (*reg[2], base[4])
 
 
 def theme_of(now):
@@ -366,7 +429,9 @@ WIZARD = [
 TIPS = ["/compact で荷物を軽くできるぞ", "/clear で新しい旅を始められる",
         "Shift+Tab で進め方を切り替えられる", "Esc で作業を止められる",
         "/resume で前の旅の続きができる", "/model で仲間を替えられる",
-        "/config で設定を変えられるぞ", "! を先に打つと自分でコマンドを打てる"]
+        "/config で設定を変えられるぞ", "! を先に打つと自分でコマンドを打てる",
+        "/init で CLAUDE.md を作れるぞ", "/context で 荷物の中身を見られる",
+        "/permissions で 許可を見直せる", "/agents で 手下（サブエージェント）を作れる"]
 
 BUG_BOSS = [
     "...k........k...",
@@ -418,6 +483,21 @@ SPECIAL_ENEMIES = {"かぼちゃおばけ": [PUMPKIN, PUMPKIN]}
 TANZAKU = (["......TT........"] * 4 + ["......TTRR......"] * 3 + ["......TT........"]
            + ["....YYTT........"] * 3 + ["......TT........"] + ["......TTMM......"] * 3 + ["......TT........"])
 BURST = ["...F....", ".F.F.F..", "..FFF...", "FFF.FFF.", "..FFF...", ".F.F.F..", "...F....", "........"]
+STELE = BLANK[:4] + [
+    "....EEEEEEEE....",
+    "....EFFFFFFE....",
+    "....EEEEEEEE....",
+    "....EFFFFEEE....",
+    "....EEEEEEEE....",
+    "....EFFFFFFE....",
+    "....EEEEEEEE....",
+    "....EFFFEEEE....",
+    "....EEEEEEEE....",
+    "....EEEEEEEE....",
+    "....EEEEEEEE....",
+    "....EEEEEEEE....",
+]
+BARD_PAL = {"P": 130, "V": 166, "Y": 220}  # 吟遊詩人（魔法使いの絵の色ちがい）
 HOUSE = [
     "......RRRR......",
     "....RRRRRRRR....",
@@ -440,13 +520,37 @@ HOUSE = [
 RUMORS = ["くろいぷるぷるを見た者がいるらしい", "池のぬしは にじいろに光るそうだ",
           "掘ると でんせつのたまごが出ることも…", "こいぬは 何度も会うと なつくらしい",
           "バグの魔物は 失敗が続くと あらわれる", "しろいぷるぷるは とてもかたいぞ",
-          "商人は お金があると よい剣を出すらしい", "夜になると ほたるが飛ぶよ"]
+          "商人は お金があると よい剣を出すらしい", "夜になると ほたるが飛ぶよ",
+          "森の木は 古い呪文を ささやくそうだ", "砂丘の神殿には 勇者のテストが ねむっている",
+          "雪原では 時が とまっているらしい", "山には ちびドラゴンの すみかが あるとか",
+          "星ふる丘から バグの王の城が 見えるんだって", "石碑を ぜんぶ読むと 何かが わかるらしい",
+          "吟遊詩人は 旅の話を 歌にするそうだ", "バグの王は 小さな修正で ねむるという"]
 BUTTERFLY = [["M..M", "MMMM", "MMMM", "M..M"], [".MM.", ".MM.", ".MM.", ".MM."]]
 EXCLAIM = BLANK[:4] + ["YY", "YY", "..", "YY"]  # 道具が成功したときの「！」
 
 ITEMS = ["やくそう", "ひかるいし", "ふしぎなかぎ", "せいすい", "ほしのかけら", "20ゴールド"]
 CHATTER = ["いい天気だ", "どこまで行こうか", "コードの森は深い…", "ふんふん♪", "テストは通るかな", "宝はどこだ",
-           "風が気持ちいい", "バグの気配がする…", "この先に何があるんだろう", "レベルを上げて出直そうか"]
+           "風が気持ちいい", "バグの気配がする…", "この先に何があるんだろう", "レベルを上げて出直そうか",
+           "おなかが すいてきた", "靴ひもが ほどけた", "今日は いいことが ありそう", "剣を みがいておこう",
+           "地図の はしっこまで 行ってみたい", "あの雲、ぷるぷるみたいだ", "うしろで だれかが 呼んだ気が…",
+           "ちゃんと コミットしたかな", "そろそろ 休けいしようか", "この道で あってるのかな"]
+# 仲間どうしのかけ合い（仲間がいるときだけ）
+PARTY_TALK = {"puppy": ["こいぬ「わん！」", "こいぬが しっぽを ふっている", "こいぬが 何か かぎつけた",
+                        "こいぬ「くぅん…（おなかすいた）」"],
+              "cat": ["ねこ「…（あくび）」", "ねこが ちょうちょを 目で追っている", "ねこが 先に 行ってしまった",
+                      "ねこ「にゃ」（ついてこい、らしい）"],
+              "slime": ["ぷるぷる「ぷるん」", "ぷるぷるが はずんでいる", "ぷるぷるが こいぬに のっかった",
+                        "ぷるぷる「ぷるる…」（ごきげん）"]}
+# 敵の動き（戦闘の前に 1 つ）
+ENEMY_TALK = {"ぷるぷる": ["は ぷるぷる ふるえている", "は とびはねて いる", "は なかまを 呼ぼうとしている"],
+              "こうもり": ["は ばさばさと 飛びまわっている", "は きーきー ないている", "は さかさまに ぶらさがった"],
+              "おばけ": ["は すうっと 消えかけた", "は うらめしそうに こちらを見ている", "は くすくす わらっている"],
+              "きのこ": ["は 胞子を まきちらしている", "は もぞもぞ 歩いてくる", "は じっと していて こわい"],
+              "へび": ["は しゅるしゅる 近づいてくる", "は とぐろを まいた", "は 舌を ちろちろ 出している"]}
+# 吟遊詩人の歌（{kills} などは記録から入れる）
+SONGS = ["♪ 青き騎士は {region}を ゆく ♪", "♪ たおした魔物は {kills} ♪ 剣は {sword} ♪",
+         "♪ ゆけ ゆけ 騎士よ バグの王は {left} ♪", "♪ {party}と ともに 歩む 旅 ♪",
+         "♪ 金貨 {gold} まい ちゃりん ちゃりん ♪", "♪ 石碑の ことばは {lore} ♪"]
 TOOL_TALK = {"Bash": "呪文（コマンド）を唱えている…", "Edit": "巻物を書き直している", "Write": "新しい巻物を書いている",
              "Read": "古文書を読んでいる", "Grep": "手がかりを探している", "Glob": "地図を広げている",
              "WebSearch": "遠くの町のうわさを集めている", "WebFetch": "遠くの町から便りが届いた",
@@ -569,7 +673,7 @@ WISHES = ["バグがなくなりますように", "テストが全部通りま�
 BIRDS = [["k..k....", ".kk....."], [".kk.....", "k..k...."]]
 
 # 出来事（重み）。HERO_EPISODE=<名前> で固定できる（試験用）。季節・時間帯で出るものは episode_weights で足す
-EPISODES = [("battle", 40), ("golden", 4), ("dragon", 3), ("fishing", 12), ("traveler", 10),
+EPISODES = [("stele", 7), ("bard", 6), ("battle", 40), ("golden", 4), ("dragon", 3), ("fishing", 12), ("traveler", 10),
             ("merchant", 8), ("puppy", 8), ("dig", 8), ("cook", 7), ("rain", 6), ("town", 7), ("cat", 7)]
 EXTRA_EPISODES = ("star", "xmas", "newyear", "valentine", "tanabata", "fireworks", "halloween")
 SEASON_EVENTS = ("xmas", "newyear", "valentine", "tanabata", "fireworks", "halloween")
@@ -745,8 +849,8 @@ def disp_width(s):
 class Field:
     def __init__(self, wcells, scroll):
         self.w = wcells
-        self.theme, now = THEME
-        grass, grass_d, path, path_d, self.fg = THEMES[self.theme]
+        self.theme, now = THEME[0], THEME[1]
+        grass, grass_d, path, path_d, self.fg = region_palette(self.theme, THEME[2] if len(THEME) > 2 else 0)
         self.grass, self.path = grass, path
         night = self.theme == "night"
         self.px = [[grass] * self.w for _ in range(FIELD_H)]
@@ -941,7 +1045,7 @@ def adv_of(st):
          "wishes": 0, "rains": 0, "digs": 0, "puppy": 0, "companion": None, "sword": 0,
          "titles": [], "last_title": None, "quest": None, "last_quest": None, "days": [], "res": {},
          "boss_done": {}, "towns": 0, "cat": 0, "cat_joined": False, "slime": "",
-         "events": [], "otoshidama": "", "fireworks": 0}
+         "events": [], "otoshidama": "", "fireworks": 0, "steps": -1, "lore": [], "last_region": None}
     for k, v in d.items():
         cur = a.get(k)
         if k not in a or (v is None and not (cur is None or isinstance(cur, dict))) \
@@ -951,6 +1055,14 @@ def adv_of(st):
         a["gold"] = 0
     a["sword"] = a["sword"] if isinstance(a["sword"], int) and 0 <= a["sword"] < len(SWORDS) else 0
     return a
+
+
+def journey(adv):
+    """作業した周期の数。記録が無い古い記録は、これまでの出来事の数から見積もる。"""
+    if adv["steps"] >= 0:
+        return adv["steps"]
+    return (sum(adv["kills"].values()) + sum(adv["fish"].values()) + adv["digs"] + adv["towns"] + adv["rains"]
+            + adv["wishes"] + adv["puppy"] + adv["cat"] + sum(adv["dishes"].values()) + len(adv["tips"]))
 
 
 def merchant_offer(adv, p):
@@ -1024,12 +1136,25 @@ TITLES = [
     ("バグバスター", lambda a, s: a["kills"].get("バグの魔物", 0) >= 1),
     ("デバッグの達人", lambda a, s: a["kills"].get("バグの魔物", 0) >= 10),
     ("図鑑コンプリート", lambda a, s: zukan(a)[0] == zukan(a)[1]),
+    ("石碑の語り部", lambda a, s: len(set(a["lore"])) >= len(LORE)),
+    ("大陸をめぐった者", lambda a, s: region_of(journey(a))[1] >= 1),
 ]
 
 
 def apply_outcome(adv, p, sid, n, now):
     """終わった出来事の結果を記録に足す。返り値はこの周期の結果（描画で使う）。"""
     kind, res = p["kind"], {"n": n}
+    first = adv["steps"] < 0  # 旅の記録が無かった（入れ替えた直後）。今いる地方を知らせる
+    before = region_of(journey(adv))
+    adv["steps"] = journey(adv) + 1
+    after = region_of(adv["steps"])
+    if after != before or first:
+        adv["last_region"] = {"t": now, "i": after[0], "lap": after[1]}
+    if kind == "stele":
+        key = f"{p['region']}-{p['lore_i']}"
+        res["new"] = key not in adv["lore"]
+        if res["new"]:
+            adv["lore"].append(key)
 
     def kill(name, gold):
         adv["kills"][name] = adv["kills"].get(name, 0) + 1
@@ -1227,6 +1352,11 @@ def plan_for(now, sid, adv):
     comp = adv["companion"]
     if p["kind"] == "puppy" and comp and not (comp.get("sid") == sid and comp.get("n") == n):
         p["kind"], p["stop"] = "cook", (12, 22)  # 仲間になった後は、こいぬとの出会いの代わりに料理
+    p["region"], p["lap"] = region_of(journey(adv))
+    boost = REGIONS[p["region"]][4]
+    if p["kind"] == "battle" and boost and not p["shiny"] and p["base"] != "ぷるぷる" \
+            and random.Random(n * 31 + 7).random() < 0.35:
+        p["ename"] = p["base"] = boost  # 地方に多い敵
     r = adv["res"].get(sid)
     if p["kind"] == "cat" and adv["cat_joined"] and not (isinstance(r, dict) and r.get("n") == n and r.get("joined")):
         p["kind"], p["stop"] = "dig", (12, 22)  # 仲間になった後は、ねこの代わりに穴掘り
@@ -1447,9 +1577,10 @@ Field.render_octant = _render_octant
 
 
 def scene(now, sid, wcells, working, warn, st=None, rec=None):
-    THEME[:] = [theme_of(now), now]
     st = st or {}
     adv = adv_of(st)
+    region, lap = region_of(journey(adv))
+    THEME[:] = [theme_of(now), now, region]
     party = party_of(adv)
     # 仲間は全員、仲間になった順に騎士の後ろ（左）へ一列に並ぶ。草原が狭ければ入るだけ
     party = party[:max(0, (wcells - 64) // 16)]
@@ -1488,6 +1619,11 @@ def scene(now, sid, wcells, working, warn, st=None, rec=None):
         talk = [tt]
     if rng.random() < 0.4:
         talk = [rng.choice(status_talk(adv, now))]
+    if p.get("rtalk", 1) < 0.25:
+        talk = [REGIONS[region][6][n % len(REGIONS[region][6])]]  # 地方の独り言
+    if party and p.get("ptalk", 1) < 0.2:
+        who = party[n % len(party)]
+        talk = [PARTY_TALK[who][(n // 3) % len(PARTY_TALK[who])]]  # 仲間のようす
     chat_at = rng.randint(2, 8)
     ambient = rng.choice(["butterfly", "birds", None, None])
 
@@ -1589,6 +1725,16 @@ def scene(now, sid, wcells, working, warn, st=None, rec=None):
         bubble = f"クエスト達成！「{lq.get('text', '')}」 100ゴールド"
     if isinstance(lt, dict) and 0 <= now - lt.get("t", 0) < 8:
         bubble = f"称号『{lt.get('name', '')}』を手に入れた！"
+    lr = adv["last_region"]
+    if isinstance(lr, dict) and isinstance(lr.get("i"), int) and 0 <= lr["i"] < len(REGIONS):
+        age_r = now - lr.get("t", 0)
+        if 0 <= age_r < 6:
+            if lr["i"] == 0 and lr.get("lap", 0) >= 1:
+                bubble = f"バグの王を ねむらせた！ {lr['lap'] + 1} 周目の旅が はじまる"
+            else:
+                bubble = f"第{lr['i'] + 1}章 {REGIONS[lr['i']][0]}に たどりついた！"
+        elif 6 <= age_r < 14:
+            bubble = REGIONS[lr["i"]][5][:40]
     if lvup:
         f.blit(SPARKLE, hx)
         bubble = f"レベルアップ！ Lv{lv} になった！"
@@ -1619,7 +1765,9 @@ def make_plan(rng, now=0):
          "find": rng.choices(DIG_FINDS, weights=[d[2] for d in DIG_FINDS])[0], "dish": rng.choice(DISHES), "wish": rng.choice(WISHES),
          "shiny": rng.random() < 0.02, "inn": rng.random() < 0.5, "rumor": rng.choice(RUMORS),
          "slime_chance": rng.random() < 0.03, "bursts": [rng.randrange(40, 200) for _ in range(10)],
-         "jelly": rng.choices(JELLIES, weights=[j[3] for j in JELLIES])[0]}
+         "jelly": rng.choices(JELLIES, weights=[j[3] for j in JELLIES])[0],
+         "lore_i": rng.randrange(3), "song": rng.randrange(len(SONGS)), "etalk": rng.randrange(3),
+         "ptalk": rng.random(), "rtalk": rng.random()}
     p["base"] = p["ename"]
     p["trait"] = "normal"
     if kind == "battle" and p["ename"] == "ぷるぷる":
@@ -1639,8 +1787,10 @@ def make_plan(rng, now=0):
         p["ename"], p["stop"] = "ちびドラゴン", (18, 29)
     elif kind == "fishing":
         p["stop"] = (12, p["bite"] + 4)
-    elif kind in ("traveler", "merchant"):
+    elif kind in ("traveler", "merchant", "bard"):
         p["stop"] = (14, 25)
+    elif kind == "stele":
+        p["stop"] = (12, 24)
     elif kind == "puppy":
         p["stop"] = (14, 20)
     elif kind in ("dig", "cook"):
@@ -1658,7 +1808,7 @@ def make_plan(rng, now=0):
 VISIT = {"battle": (8, 18), "golden": (8, 18), "halloween": (8, 18), "dragon": (8, 18),
          "merchant": (6, 14), "puppy": (6, 14), "traveler": (6, 14),
          "fishing": (0, 12), "dig": (0, 12), "cook": (0, 12), "xmas": (0, 12), "cat": (0, 12),
-         "newyear": (0, 12), "tanabata": (0, 12), "town": (0, 12)}
+         "newyear": (0, 12), "tanabata": (0, 12), "town": (0, 12), "stele": (0, 12), "bard": (6, 14)}
 
 
 def visitor_x(kind, t, contact, far):
@@ -1695,6 +1845,9 @@ def draw_episode(f, p, t, hero, bubble, contact, far, s1, now=0, adv=None, res=N
             f.blit(flip(espr[t % 2]), ex, epal)
             bubble = ("めずらしい " if shiny else "") + f"{ename}があらわれた！" + ("　まぶしい！" if kind == "golden" else "") \
                 + {"rare": "　おそろしい気配…", "hard": "　かたそうだ", "fast": "　すばしこそうだ"}.get(trait, "")
+            et = ENEMY_TALK.get(p.get("base"))
+            if t >= 15 and et and kind == "battle":
+                bubble = ename + et[p.get("etalk", 0) % len(et)]
         elif 18 <= t < 22:
             if fled and t >= 20:
                 hero = HERO_WALK[0]
@@ -1951,6 +2104,42 @@ def draw_episode(f, p, t, hero, bubble, contact, far, s1, now=0, adv=None, res=N
                 bubble = "やどやに とまった…" if t < 17 else ("zZ… ぐっすり" if t < 21 else "げんき いっぱいだ！")
             else:
                 bubble = f"むらびと「{p['rumor']}」"
+    elif kind == "stele":
+        if t < 12:
+            f.blit(STELE, come(t, 0, 12, contact, far))
+        elif 12 <= t < 24:
+            hero = HERO_WALK[0]
+            f.blit(STELE, contact)
+            lore = REGIONS[p["region"]][7][p["lore_i"]]
+            if t < 15:
+                bubble = "古い石碑が ある…"
+            elif t < 22:
+                bubble = lore
+            else:
+                bubble = "新しい言い伝えを 書きとめた" if res.get("new") else "前にも 読んだ言い伝えだ"
+    elif kind == "bard":
+        if 6 <= t < 14:
+            f.blit(flip(WIZARD), come(t, 6, 14, contact, far), BARD_PAL)
+            bubble = "どこからか 歌が聞こえる…"
+        elif 14 <= t < 24:
+            hero = HERO_WALK[0]
+            f.blit(flip(WIZARD), contact, BARD_PAL)
+            if t < 16:
+                bubble = "吟遊詩人「あなたの旅を 歌にしましょう」"
+            else:
+                names = {"puppy": "こいぬ", "cat": "ねこ", "slime": "ぷるぷる"}
+                party = "・".join(names[w] for w in party_of(adv)) or "ひとり"
+                reg, lap = p["region"], p["lap"]
+                left = "まだ遠い" if reg < 4 else ("すぐそこ" if reg < 5 else "目の前")
+                bubble = SONGS[p["song"]].format(
+                    region=REGIONS[reg][0], kills=f"{sum(adv['kills'].values())} 体", sword=SWORDS[adv["sword"]][0],
+                    left=left, party=party, gold=adv["gold"], lore=f"{len(set(adv['lore']))} こ 読んだ")
+        elif t == 24:
+            hero = HERO_WALK[0]
+            f.blit(WIZARD, contact, BARD_PAL)
+            bubble = "吟遊詩人「また どこかで」"
+        elif t > 24:
+            f.blit(WIZARD, contact + 2 * (t - 24), BARD_PAL)
     elif kind == "traveler":
         if 6 <= t < 14:
             f.blit(flip(WIZARD), come(t, 6, 14, contact, far))
@@ -2199,6 +2388,18 @@ def book_main():
     q = adv["quest"] if isinstance(adv["quest"], dict) and adv["quest"].get("d") == d else {"prog": 0, "done": False}
     out.append(f"きょうのクエスト: {qtext} " + ("（達成！）" if q["done"] else f"({q['prog']}/{qn})"))
     out.append(f"冒険の連続日数: {streak(adv, now)} 日")
+    out.append("")
+    steps = journey(adv)
+    ri, lap = region_of(steps)
+    nxt_r = REGIONS[ri + 1][1] - steps % LAP if ri + 1 < len(REGIONS) else LAP - steps % LAP
+    out.append(f"{C}旅の記録{R}  {lap + 1} 周目  第{ri + 1}章 {REGIONS[ri][0]}"
+               + f"  {D}（次の地方まで あと約 {max(1, nxt_r) * CYCLE // 60} 分の作業）{R}")
+    out.append(f"  {REGIONS[ri][5]}")
+    read = set(adv["lore"])
+    out.append(f"{C}石碑の言い伝え {len(read & {f'{i}-{j}' for i, j, _ in LORE})}/{len(LORE)}{R}")
+    for i, j, text in LORE:
+        if f"{i}-{j}" in read:
+            out.append(f"  {G}{REGIONS[i][0]}{R} {text}")
     out.append("")
     got = [n for n, _ in TITLES if n in adv["titles"]]
     out.append(f"{C}称号 {len(got)}/{len(TITLES)}{R}")
