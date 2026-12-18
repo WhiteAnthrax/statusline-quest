@@ -1213,6 +1213,12 @@ def draw_follower(f, adv, who, moving, t, x=0):
         f.blit(_JELLY_2 if step else _JELLY, x, pal or None)
 
 
+# 冒険は全部の窓で 1 つ（窓をいくつ開いても同じ騎士・同じ出来事で、進む速さは変わらない）。
+# 出来事の種と「記録した周期」の印に、セッション ID の代わりにこの名前を使う。
+# 経験値・バグの魔物・作業への反応は、今までどおり窓（セッション）ごと。
+WORLD = "world"
+
+
 def plan_for(now, sid, adv):
     seed = zlib.crc32(sid.encode())
     n, t = divmod(int(now) + seed % CYCLE, CYCLE)
@@ -2157,10 +2163,10 @@ def main():
             st = update_xp(data, now)
             rec = hook_record(data.get("session_id"))
             if is_working(data, now, rec):
-                st = record_cycle(st, sid, now)
+                st = record_cycle(st, WORLD, now)
             st = record_boss(st, sid, rec, now)
             wpx = wcells * 2 if MODE == "octant" else wcells
-            out.extend(scene(now, sid, wpx, is_working(data, now, rec), warning(data), st, rec).render())
+            out.extend(scene(now, WORLD, wpx, is_working(data, now, rec), warning(data), st, rec).render())
     l1, l2 = info_lines(data, now)
     out.append(l1)
     if l2:
