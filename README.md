@@ -34,9 +34,9 @@ Claude Code を複数の窓で同時に使っても、冒険は 1 つです。�
 ## 必要なもの
 
 - Claude Code。2.1.352 で確かめました
-- Python 3（標準ライブラリだけで動きます）。3.11・3.13・3.14 で確かめました
-- 色を 256 色以上出せる端末。Linux で確かめました。macOS と WSL は未確認です。Windows では動きません（ファイルのロックに `fcntl` を使うため）
-- `HERO_MODE=octant`（推奨）を使う場合は、Unicode 16 の「オクタント」（U+1CD00〜）を描ける端末かフォント。Konsole 26.12 で描けることを確かめました
+- Python 3（標準ライブラリだけで動きます）。3.11・3.13・3.14 で確かめました。macOS の Command Line Tools に付く 3.9.6 でも動きました（`python3 --version` を実行して導入を促されたら、先に Command Line Tools を入れてください）
+- 色を 256 色以上出せる端末。Linux と macOS（iTerm2）で確かめました。WSL は未確認です。Windows では動きません（ファイルのロックに `fcntl` を使うため）
+- `HERO_MODE=octant`（推奨）を使う場合は、Unicode 16 の「オクタント」（U+1CD00〜）を描ける端末かフォント。Konsole 26.12 で描けることを確かめました。macOS の iTerm2 は、フォントを 1 つ足せば描けます（iTerm2 3.7.10 で確認。入れ方の手順 2）。macOS 標準の「ターミナル」は未確認です
 
 ## 入れ方
 
@@ -46,11 +46,21 @@ Claude Code を複数の窓で同時に使っても、冒険は 1 つです。�
    curl -fsSL -o ~/.claude/statusline-quest.py https://raw.githubusercontent.com/WhiteAnthrax/statusline-quest/main/statusline-quest.py
    ```
 
-2. 端末がオクタントを描けるかを先に試します。次の行で、ドットの四角が並べば描けています。四角（豆腐）や `?` が出たら、下の `command` から `HERO_MODE=octant ` を外してください（草原が 8 行になります）。
+2. 端末がオクタントを描けるかを先に試します。次の行で、ドットの四角が並べば描けています。
 
    ```sh
    printf '\U0001CD00\U0001CD01\U0001CD02\U0001CD03\n'
    ```
+
+   四角（豆腐）や `?` が出たら、手元のフォントにオクタントが無いのがよくある原因です。macOS の iTerm2 なら、オクタントを持つフォント Cascadia Mono を入れると描けるようになります（iTerm2 3.7.10 と Cascadia Mono 2407.24 で確かめました。古い版を入れてある場合は更新してください）。Homebrew を使っている場合は次の 1 行で入ります。使っていない場合は、[Cascadia Code の配布ページ](https://github.com/microsoft/cascadia-code/releases)から zip を取り、中の `CascadiaMono.ttf` を開いて入れてください。
+
+   ```sh
+   brew install --cask font-cascadia-mono
+   ```
+
+   次に iTerm2 を開き直します。iTerm2 を終了すると、中で動いている Claude Code の会話も止まるので、区切りのよいところで行ってください（あとで `claude --continue` か `claude --resume` で再開できます）。⌘Q で終了して開き直したら、上の `printf` をもう一度試します。iTerm2 の設定は変えなくてかまいません。今のフォントに無い字は、入っているほかのフォントで自動的に補われます。
+
+   フォントを足しても描けないときは、この README の以降の例（手順 2 の `statusLine`、手順 3 の後の完成形、手順 4 の確認コマンド）のすべてから `HERO_MODE=octant ` を外してください（草原が 8 行になります）。
 
    `~/.claude/settings.json` の最上位に、ステータスラインの設定を足します（前後のキーとの間にカンマが要ります。完成形は手順 3 の後の例を見てください）。
 
@@ -189,9 +199,9 @@ Progress is saved to `~/.claude/statusline-quest/state.json`. Nothing is sent an
 ### Requirements
 
 - Claude Code (tested on 2.1.352)
-- Python 3, standard library only (tested on 3.11, 3.13 and 3.14)
-- A terminal with at least 256 colors. Tested on Linux; macOS and WSL are untested. Windows is not supported (it uses `fcntl` for file locking).
-- For `HERO_MODE=octant` (recommended), a terminal or font that renders Unicode 16 octants (U+1CD00–). Verified on Konsole 26.12.
+- Python 3, standard library only (tested on 3.11, 3.13 and 3.14; also works with 3.9.6, the one that comes with the macOS Command Line Tools; if `python3 --version` asks you to install them, do that first)
+- A terminal with at least 256 colors. Tested on Linux and macOS (iTerm2); WSL is untested. Windows is not supported (it uses `fcntl` for file locking).
+- For `HERO_MODE=octant` (recommended), a terminal or font that renders Unicode 16 octants (U+1CD00–). Verified on Konsole 26.12. iTerm2 on macOS works after adding one font (verified on iTerm2 3.7.10; see step 2 of Install). The macOS Terminal app is untested.
 
 ### Install
 
@@ -201,7 +211,15 @@ Progress is saved to `~/.claude/statusline-quest/state.json`. Nothing is sent an
    curl -fsSL -o ~/.claude/statusline-quest.py https://raw.githubusercontent.com/WhiteAnthrax/statusline-quest/main/statusline-quest.py
    ```
 
-2. Check that your terminal renders octants: `printf '\U0001CD00\U0001CD01\U0001CD02\U0001CD03\n'` should print dot patterns. If you see boxes or `?`, drop `HERO_MODE=octant ` from the command below (the field becomes 8 rows tall).
+2. Check that your terminal renders octants: `printf '\U0001CD00\U0001CD01\U0001CD02\U0001CD03\n'` should print dot patterns. If you see boxes or `?`, the usual cause is that none of your fonts has octant glyphs. On macOS with iTerm2, install Cascadia Mono, which includes them (verified on iTerm2 3.7.10 with Cascadia Mono 2407.24; update it if you have an older version). With Homebrew, run the line below; otherwise download the zip from the [Cascadia Code releases](https://github.com/microsoft/cascadia-code/releases) and open `CascadiaMono.ttf` to install it.
+
+   ```sh
+   brew install --cask font-cascadia-mono
+   ```
+
+   Next, restart iTerm2. Quitting it also stops any Claude Code session running inside, so do this at a good stopping point (resume later with `claude --continue` or `claude --resume`). Quit with ⌘Q, reopen it and run the `printf` line again. No iTerm2 settings need to change: missing characters are filled in from other installed fonts automatically.
+
+   If octants still do not render, drop `HERO_MODE=octant ` from every command below (the `statusLine` in this step and the test command in step 4); the field becomes 8 rows tall.
 
    Add this to the top level of `~/.claude/settings.json` (mind the commas between keys):
 
