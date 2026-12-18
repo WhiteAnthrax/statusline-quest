@@ -1493,15 +1493,17 @@ def scene(now, sid, wcells, working, warn, st=None, rec=None):
     if p["kind"] == "rain" and 12 <= t < 22:
         rain(f, now)
     # ちょうちょ・鳥は、騎士や近づいてくる物より奥（右）を飛んでいる間だけ描く（重なると色が潰れる）
+    vx = visitor_x(p["kind"], t, contact, far)
+    clear = lambda x0, w: x0 >= contact + 24 and (vx is None or x0 + w <= vx - 2 or x0 >= vx + 28)
     if t < 12 and ambient == "butterfly":
         bx = far - 4 * t
         bx -= bx % 2
-        if bx >= contact + 24:  # 近づいてくる池・村・木（contact〜+22）より奥
+        if clear(bx, 10):
             f.blit(BUTTERFLY[t % 2], bx, dy=4)
     elif t < 12 and ambient == "birds":
         bx = far - 6 * t
         bx -= bx % 2
-        if bx >= contact + 24:  # 近づいてくる池・村・木（contact〜+22）より奥
+        if clear(bx, 20):
             f.blit(BIRDS[t % 2], bx, dy=4)
             f.blit(BIRDS[(t + 1) % 2], bx + 10, dy=4)
     boss = rec.get("boss") if rec and isinstance(rec.get("boss"), dict) and isinstance(rec["boss"].get("hp"), int) \
@@ -1521,7 +1523,9 @@ def scene(now, sid, wcells, working, warn, st=None, rec=None):
                 f.blit(flip(flash(BUG_BOSS)), contact)
                 boss_bubble = f"やあっ！ バグの魔物に ダメージ！ HP{bar}"
             else:
-                f.blit(flip(BUG_BOSS if t % 2 else BUG_BOSS_2), contact)
+                # 現れてから 4 秒は、右端から目の前へ近づいてくる
+                bx = come(int(bage), 0, 4, contact, far) if last == "appear" and 0 <= bage < 4 else contact
+                f.blit(flip(BUG_BOSS if t % 2 else BUG_BOSS_2), bx)
                 if last == "appear" and bage < 8:
                     boss_bubble = f"バグの魔物があらわれた！ 失敗が続いている… HP{bar}"
                 elif last == "fail" and bage < 4:
@@ -1638,6 +1642,29 @@ def make_plan(rng, now=0):
     return p
 
 
+# 右端から来る物の時間（来始める秒, 着く秒）。鳥やちょうちょを重ねないために使う
+VISIT = {"battle": (8, 18), "golden": (8, 18), "halloween": (8, 18), "dragon": (8, 18),
+         "merchant": (6, 14), "puppy": (6, 14), "traveler": (6, 14),
+         "fishing": (0, 12), "dig": (0, 12), "cook": (0, 12), "xmas": (0, 12), "cat": (0, 12),
+         "newyear": (0, 12), "tanabata": (0, 12), "town": (0, 12)}
+
+
+def visitor_x(kind, t, contact, far):
+    """この秒に右端から来ている物の左端（来ていなければ None）。"""
+    if kind not in VISIT:
+        return None
+    t0, t1 = VISIT[kind]
+    if not t0 <= t < t1:
+        return None
+    return come(t, t0, t1, contact + (8 if kind == "dragon" else 0), far)
+
+
+def come(t, t0, t1, contact, far):
+    """t0 秒に右端の外（far+16）を出て、t1 秒に contact へ着く位置（升に合わせて偶数）。草原が広いほど速く来る。"""
+    x = round(contact + (far + 16 - contact) * (t1 - t) / (t1 - t0))
+    return x - x % 2
+
+
 def draw_episode(f, p, t, hero, bubble, contact, far, s1, now=0, adv=None, res=None):
     adv = adv if adv is not None else adv_of({})
     res = res or {}
@@ -1651,9 +1678,8 @@ def draw_episode(f, p, t, hero, bubble, contact, far, s1, now=0, adv=None, res=N
         if p.get("base") == "ぷるぷる" and kind == "battle":
             epal = p["jelly"][1] or None
         fled = (kind == "golden" or trait == "fast") and p["flee"]
-        if 12 <= t < 18:
-            ex = contact + round((far - contact) * (18 - t) / 6)
-            ex -= ex % 2
+        if 8 <= t < 18:
+            ex = come(t, 8, 18, contact, far)
             f.blit(flip(espr[t % 2]), ex, epal)
             bubble = ("めずらしい " if shiny else "") + f"{ename}があらわれた！" + ("　まぶしい！" if kind == "golden" else "") \
                 + {"rare": "　おそろしい気配…", "hard": "　かたそうだ", "fast": "　すばしこそうだ"}.get(trait, "")
@@ -1715,8 +1741,8 @@ def draw_episode(f, p, t, hero, bubble, contact, far, s1, now=0, adv=None, res=N
             bubble = "たからばこだ！" if t == 24 else f"{p['item']}をてにいれた！"
     elif kind == "fishing":
         b = p["bite"]
-        if 9 <= t < 12:
-            f.blit(POND, contact + 2 * (12 - t))  # 歩きながら池が近づく
+        if t < 12:
+            f.blit(POND, come(t, 0, 12, contact, far))  # 歩きながら池が近づく
         elif 12 <= t < s1:
             f.blit(POND, contact)
             hero = HERO_WALK[0]
@@ -1738,9 +1764,8 @@ def draw_episode(f, p, t, hero, bubble, contact, far, s1, now=0, adv=None, res=N
                     bubble = f"{name}をつりあげた！" + (" 大当たり！" if name == "きんのコイ" else "")
     elif kind == "dragon":
         dx = contact + 8  # 炎を吐く間をあける
-        if 12 <= t < 18:
-            ex = dx + round((far - dx) * (18 - t) / 6)
-            ex -= ex % 2
+        if 8 <= t < 18:
+            ex = come(t, 8, 18, dx, far)
             f.blit(flip(DRAGON if t % 2 else DRAGON_2), ex)
             bubble = "ちびドラゴンがあらわれた！ つよそうだ…" if t >= 14 else "なにか大きな影が…"
         elif 18 <= t < 26:
@@ -1768,8 +1793,8 @@ def draw_episode(f, p, t, hero, bubble, contact, far, s1, now=0, adv=None, res=N
                 f.blit(POOF, dx)
             bubble = "ちびドラゴンをたおした！ 300ゴールド" if t < 28 else "すごい！ 伝説になれるかも"
     elif kind == "merchant":
-        if 12 <= t < 14:
-            f.blit(flip(MERCHANT), contact + 8 * (14 - t))
+        if 6 <= t < 14:
+            f.blit(flip(MERCHANT), come(t, 6, 14, contact, far))
             bubble = "だれか来る…"
         elif 14 <= t < 24:
             hero = HERO_WALK[0]
@@ -1792,8 +1817,8 @@ def draw_episode(f, p, t, hero, bubble, contact, far, s1, now=0, adv=None, res=N
         elif t > 24:
             f.blit(MERCHANT, contact + 2 * (t - 24))
     elif kind == "puppy":
-        if 12 <= t < 14:
-            f.blit(flip(PUPPY if t % 2 else PUPPY_2), contact + 8 * (14 - t))
+        if 6 <= t < 14:
+            f.blit(flip(PUPPY if t % 2 else PUPPY_2), come(t, 6, 14, contact, far))
             bubble = "こいぬが かけよってきた！"
         elif 14 <= t < 20:
             hero = HERO_WALK[0]
@@ -1808,8 +1833,8 @@ def draw_episode(f, p, t, hero, bubble, contact, far, s1, now=0, adv=None, res=N
                 bubble = "こいぬが ついてくる♪" if t < 27 else ("こいぬは おうちへ かえっていった" + (f"（あと {left} 回会えば…？）" if left > 0 else ""))
     elif kind == "dig":
         name, color, _ = p["find"]
-        if 10 <= t < 12:
-            f.blit(DIG_MARK, contact + 2 * (12 - t))
+        if t < 12:
+            f.blit(DIG_MARK, come(t, 0, 12, contact, far))
         elif 12 <= t < 14:
             hero = HERO_WALK[0]
             f.blit(DIG_MARK, contact)
@@ -1824,8 +1849,8 @@ def draw_episode(f, p, t, hero, bubble, contact, far, s1, now=0, adv=None, res=N
             f.blit(FOUND, contact, {"F": color})
             bubble = f"{name}を ほりあてた！"
     elif kind == "cook":
-        if 10 <= t < 12:
-            f.blit(CAMPFIRE, contact + 2 * (12 - t))
+        if t < 12:
+            f.blit(CAMPFIRE, come(t, 0, 12, contact, far))
         elif 12 <= t < 22:
             hero = HERO_WALK[0]
             f.blit(CAMPFIRE, contact)
@@ -1848,16 +1873,16 @@ def draw_episode(f, p, t, hero, bubble, contact, far, s1, now=0, adv=None, res=N
                 f.blit(STAR_STREAK, sx - sx % 2, dy=4)
             bubble = "あっ、流れ星だ！" if t < 16 else f"「{p['wish']}」"
     elif kind == "xmas":
-        if 9 <= t < 12:
-            f.blit(TREE, contact + 2 * (12 - t))
+        if t < 12:
+            f.blit(TREE, come(t, 0, 12, contact, far))
         elif 12 <= t < 24:
             hero = HERO_WALK[0]
             f.blit(TREE, contact)
             bubble = "クリスマスツリーだ！" if t < 16 else ("メリークリスマス！" if t < 20 else f"{p['item']}を プレゼントにもらった！")
     elif kind == "cat":
         joined_now = res.get("joined") or (not adv["cat_joined"] and adv["cat"] + 1 >= CAT_JOIN)
-        if 9 <= t < 12:
-            f.blit(flip(CAT), contact + 2 * (12 - t))
+        if t < 12:
+            f.blit(flip(CAT), come(t, 0, 12, contact, far))
         elif 12 <= t < 22:
             hero = HERO_WALK[0]
             f.blit(flip(CAT if t % 3 else CAT_2), contact)
@@ -1873,8 +1898,8 @@ def draw_episode(f, p, t, hero, bubble, contact, far, s1, now=0, adv=None, res=N
         elif t >= 22 and joined_now:
             f.blit(CAT if t % 2 else CAT_2, contact)
     elif kind == "newyear":
-        if 9 <= t < 12:
-            f.blit(KADOMATSU, contact + 2 * (12 - t))
+        if t < 12:
+            f.blit(KADOMATSU, come(t, 0, 12, contact, far))
         elif 12 <= t < 24:
             hero = HERO_WALK[0]
             f.blit(KADOMATSU, contact)
@@ -1886,8 +1911,8 @@ def draw_episode(f, p, t, hero, bubble, contact, far, s1, now=0, adv=None, res=N
             f.blit(HEART, hx2 - hx2 % 2)
             bubble = "ハートが とんできた…？" if t < 16 else "チョコレートを もらった！ うれしい"
     elif kind == "tanabata":
-        if 9 <= t < 12:
-            f.blit(TANZAKU, contact + 2 * (12 - t))
+        if t < 12:
+            f.blit(TANZAKU, come(t, 0, 12, contact, far))
         elif 12 <= t < 24:
             hero = HERO_WALK[0]
             f.blit(TANZAKU, contact)
@@ -1903,8 +1928,8 @@ def draw_episode(f, p, t, hero, bubble, contact, far, s1, now=0, adv=None, res=N
                 f.blit(BURST, bx, {"F": colors[(t + i) % len(colors)]}, dy=4 if (t + i) % 2 else 0)
             bubble = "花火だ！" if t < 15 else ("たまやー！" if t % 4 < 2 else "かぎやー！")
     elif kind == "town":
-        if 9 <= t < 12:
-            f.blit(HOUSE, contact + 2 * (12 - t))
+        if t < 12:
+            f.blit(HOUSE, come(t, 0, 12, contact, far))
         elif 12 <= t < 24:
             hero = HERO_WALK[0]
             f.blit(HOUSE, contact)
@@ -1915,8 +1940,8 @@ def draw_episode(f, p, t, hero, bubble, contact, far, s1, now=0, adv=None, res=N
             else:
                 bubble = f"むらびと「{p['rumor']}」"
     elif kind == "traveler":
-        if 12 <= t < 14:
-            f.blit(flip(WIZARD), contact + 8 * (14 - t))
+        if 6 <= t < 14:
+            f.blit(flip(WIZARD), come(t, 6, 14, contact, far))
             bubble = "だれか来る…"
         elif 14 <= t < 24:
             hero = HERO_WALK[0]
