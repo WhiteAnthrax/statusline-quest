@@ -12,7 +12,7 @@
 
 | 行 | 中身 | `HERO_MODE=octant` | 指定なし |
 |---|---|---|---|
-| 草原 | 騎士・仲間・敵の絵。1 行目に吹き出しの台詞と、右端にゴールド・レベル | 4 行 | 8 行 |
+| 草原 | 騎士・仲間・敵の絵。1 行目に吹き出しの台詞と、右端に `2687G Lv26 ████░░`（持っているゴールド・レベル・次のレベルまでの経験値。6 マスが全部埋まるとレベルが上がる） | 4 行 | 8 行 |
 | 情報 1 | `[ユーザー@ホスト フォルダ][ブランチ]` モデル名・推論の設定 | 1 行 | 1 行 |
 | 情報 2 | コンテキストの使用率・利用上限（5 時間・週）・キャッシュ・変更行数・経過時間 | 1 行 | 1 行 |
 
@@ -164,7 +164,7 @@ The screenshot above shows only the field. The real status line looks like this:
 
 | Rows | Content | `HERO_MODE=octant` | default |
 |---|---|---|---|
-| Field | Knight, companions and enemies. Speech bubble on the first row, gold and level at the right end | 4 | 8 |
+| Field | Knight, companions and enemies. Speech bubble on the first row; at the right end, `2687G Lv26 ████░░` (gold, level, and experience toward the next level: the level goes up when all six blocks are filled) | 4 | 8 |
 | Info 1 | `[user@host dir][branch]` model, reasoning effort | 1 | 1 |
 | Info 2 | Context usage, usage limits (5-hour / weekly), cache, changed lines, elapsed time | 1 | 1 |
 
