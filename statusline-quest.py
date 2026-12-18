@@ -1358,23 +1358,29 @@ def hook_main():
         now = time.time()
         os.makedirs(EVENTS_DIR, mode=0o700, exist_ok=True)
         path = os.path.join(EVENTS_DIR, sid + ".json")
-        old = _read_state(path)
-        if isinstance(old.get("t"), (int, float)) and old["t"] > now:
-            return  # 後から届いた古いイベント
-        if busy is None:
-            busy = bool(old.get("busy", kind != "stop"))
-            if kind in ("ok", "fail", "perm"):
-                busy = True
-        tool = data.get("tool_name")
-        rec = {"ev": kind, "t": now, "busy": busy,
-               "tool": clean(tool)[:40] if isinstance(tool, str) else ""}
-        rec.update(boss_step(old, kind, now))
-        tmp = os.path.join(EVENTS_DIR, f".{sid}.{os.getpid()}.tmp")
-        with open(tmp, "w") as fh:
-            json.dump(rec, fh)
-        os.replace(tmp, path)
+        # 同じセッションの hook は同時に届くことがある（ツールの並列実行）。読み書きを順番待ちにする
+        with open(os.path.join(EVENTS_DIR, ".lock"), "a") as lk:
+            fcntl.flock(lk, fcntl.LOCK_EX)
+            now = time.time()  # 順番が来てから時刻を取る（待つ前の時刻だと、先に書いた記録より古く見えて捨ててしまう）
+            old = _read_state(path)
+            if isinstance(old.get("t"), (int, float)) and old["t"] > now:
+                return  # 後から届いた古いイベント
+            if busy is None:
+                busy = bool(old.get("busy", kind != "stop"))
+                if kind in ("ok", "fail", "perm"):
+                    busy = True
+            tool = data.get("tool_name")
+            rec = {"ev": kind, "t": now, "busy": busy,
+                   "tool": clean(tool)[:40] if isinstance(tool, str) else ""}
+            rec.update(boss_step(old, kind, now))
+            tmp = os.path.join(EVENTS_DIR, f".{sid}.{os.getpid()}.tmp")
+            with open(tmp, "w") as fh:
+                json.dump(rec, fh)
+            os.replace(tmp, path)
         if kind == "stop":  # 古い記録の掃除（14 日）
             for name in os.listdir(EVENTS_DIR):
+                if name == ".lock":  # 順番待ちに使う（開くだけでは更新時刻が変わらない）
+                    continue
                 fp = os.path.join(EVENTS_DIR, name)
                 try:
                     if now - os.stat(fp).st_mtime > KEEP_SESSION_SECS:
