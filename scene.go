@@ -514,12 +514,12 @@ func hourTalk(now V) string {
 // ---------------------------------------------------------------- 吹き出し・仲間
 func putBubble(f *Field, tx int, bubble string, lvLabel string, wcells int) {
 	room := floorDiv(wcells-tx, f.tscale) - 1
-	lab := runeLen(lvLabel) + 2
+	lab := dispWidth(lvLabel) + 2
 	if bubble != "" && dispWidth(bubble) > room-lab {
 		f.putText(tx, bubble, &room)
 		return
 	}
-	f.putText(wcells-(runeLen(lvLabel)+1)*f.tscale, lvLabel, nil)
+	f.putText(wcells-(dispWidth(lvLabel)+1)*f.tscale, lvLabel, nil)
 	if bubble != "" {
 		lim := room - lab
 		f.putText(tx, bubble, &lim)
@@ -575,9 +575,6 @@ func visitorX(kind string, t, contact, far int) (int, bool) {
 		return 0, false
 	}
 	c := contact
-	if kind == "dragon" {
-		c += 8
-	}
 	return come(t, v[0], v[1], c, far), true
 }
 
@@ -776,19 +773,20 @@ func scene(now int64, sid string, wcells int, working bool, warn string, st *Dic
 	} else {
 		hero, bubble = drawEpisode(f, p, t, hero, bubble, contact, far, s1, nowV, adv, res)
 	}
-	if p.Kind == "battle" && 18 <= t && t < 22 && t%2 == 1 {
-		if p.Trait == "strong" {
+	cyc := gd(adv, "cyc")
+	if cyc != nil && !eq(cyc.Get("n"), I64(n)) {
+		cyc = nil
+	}
+	beat := beatAt(cyc, p, t)
+	if beat != nil {
+		if beat.Pose == "h" {
 			hpal = mergePal(hpal, Pal{'B': PAL['R'], 'b': PAL['h'], 'S': 210})
-		} else if p.Trait == "poison" {
-			hpal = mergePal(hpal, Pal{'S': 183})
 		}
+		lvLabel = fightLabel(adv, st, beat, p)
 	}
 	if comp {
 		for i, who := range party {
 			drawFollower(f, adv, who, t < s0 || t >= s1, t+i, hx-16*(i+1))
-		}
-		if (p.Kind == "battle" || p.Kind == "golden" || p.Kind == "halloween") && t == 21 && bossBubble == "" {
-			bubble = FOLLOW_TALK[party[mod64(n, int64(len(party)))]]
 		}
 	}
 	if p.Kind == "battle" && truthy(res.Get("slime_join")) && s1 <= t && t < s1+4 && bossBubble == "" {
@@ -797,8 +795,24 @@ func scene(now int64, sid string, wcells int, working bool, warn string, st *Dic
 	if (p.Kind == "traveler" || p.Kind == "merchant" || p.Kind == "xmas" || p.Kind == "town") && 9 <= t && t <= 24 {
 		tx = contact + 18
 	}
-	if p.Kind == "dragon" && 12 <= t && t < 29 {
-		tx = contact + 26
+	if fightKind(p.Kind) && 11 <= t && t < s1 {
+		tx = contact + 18 // 背の高い敵が吹き出しに隠れないよう、右へずらす
+		if p.Kind == "guardian" {
+			tx = contact + 26
+		}
+	}
+	if (p.Kind == "fork" || p.Kind == "forkend") && 10 <= t && t < s1 {
+		tx = contact + 18
+	}
+	if bossBubble == "" {
+		if pre := gs(cyc, "pre"); pre != "" && 1 <= t && t < 6 {
+			bubble = pre
+		}
+		if t >= s1 && t < s1+4 && gs(res, "note") != "" {
+			bubble = gs(res, "note")
+		} else if t >= s1+4 && t < s1+8 && gs(res, "note2") != "" {
+			bubble = gs(res, "note2")
+		}
 	}
 	_ = hasBossBubble
 
@@ -821,6 +835,23 @@ func scene(now int64, sid string, wcells int, working bool, warn string, st *Dic
 	case eq(ev, "start") && lt(age, I(4)):
 		bubble = "よし、行くぞ！"
 	}
+	job := gs(gd(adv, "hero"), "job")
+	fallen := truthy(res.Get("dead")) || (beat != nil && beat.Pose == "d")
+	epitaph := ""
+	if fallen {
+		hero = SGRAVE
+		if ld := gd(adv, "last_death"); ld != nil && t >= s1 {
+			epitaph = gs(ld, "name") + "（" + gs(ld, "job") + " Lv" + itoa(gi(ld, "lv")) + "）ここに眠る"
+			if t%6 >= 3 {
+				epitaph = "だが 志は 受けつがれる…"
+			}
+		}
+	}
+	if eq(ev, "perm") {
+		hero = flip(dressUp(HERO_WALK[0], job))
+	} else if !fallen {
+		hero = dressUp(hero, job)
+	}
 	f.blit(hero, hx, hpal, dy)
 	if bossBubble != "" && !eq(ev, "perm") {
 		bubble = bossBubble
@@ -841,7 +872,7 @@ func scene(now int64, sid string, wcells int, working bool, warn string, st *Dic
 		ageR := sub(nowV, lr.GetOr("t", I(0)))
 		if le(I(0), ageR) && lt(ageR, I(6)) {
 			if li == 0 && ge(lr.GetOr("lap", I(0)), I(1)) {
-				bubble = "バグの王を ねむらせた！ " + pstr(add(lr.Index("lap"), I(1))) + " 周目の旅が はじまる"
+				bubble = pstr(add(lr.Index("lap"), I(1))) + " 周目の旅が はじまる"
 			} else {
 				bubble = "第" + strconv.Itoa(li+1) + "章 " + REGIONS[li].Name + "に たどりついた！"
 			}
@@ -849,9 +880,18 @@ func scene(now int64, sid string, wcells int, working bool, warn string, st *Dic
 			bubble = sliceRunes(REGIONS[li].Chapter, 40)
 		}
 	}
-	if lvup {
+	if lvup && !truthy(res.Get("dead")) && beat == nil {
 		f.blit(SSPARKLE, hx, nil, 0)
 		bubble = "レベルアップ！ Lv" + strconv.Itoa(lv) + " になった！"
+	}
+	if lb := gd(adv, "last_birth"); lb != nil && bossBubble == "" && !eq(ev, "perm") {
+		if a := sub(nowV, lb.GetOr("t", I(0))); le(I(0), a) && lt(a, I(10)) {
+			h := gd(adv, "hero")
+			bubble = itoa(gi(h, "gen")) + " 代目、" + job + "の " + gs(h, "name") + "が 旅を 受けついだ！"
+		}
+	}
+	if epitaph != "" && !eq(ev, "perm") {
+		bubble = epitaph
 	}
 	if warn != "" && bubble == "" {
 		bubble = warn
@@ -877,156 +917,10 @@ func itoa(n int) string { return strconv.Itoa(n) }
 func drawEpisode(f *Field, p *Plan, t int, hero Sprite, bubble string, contact, far, s1 int, now V, adv *Dict, res *Dict) (Sprite, string) {
 	kind := p.Kind
 	switch kind {
-	case "battle", "golden", "halloween":
-		ename := p.Ename
-		espr, ok := ENEMIES[p.Base]
-		if !ok {
-			espr, ok = SPECIAL_ENEMIES[ename]
-			if !ok {
-				espr = ENEMIES["ぷるぷる"]
-			}
-		}
-		_, inShiny := SHINY[p.Base]
-		shiny := kind == "battle" && p.Shiny && inShiny
-		var epal Pal
-		if kind == "golden" {
-			epal = GOLD_PAL
-		} else if shiny {
-			epal = SHINY[p.Base].Pal
-		}
-		trait := p.Trait
-		if p.Base == "ぷるぷる" && kind == "battle" {
-			epal = p.Jelly.Pal
-		}
-		fled := (kind == "golden" || trait == "fast") && p.Flee
-		switch {
-		case 8 <= t && t < 18:
-			ex := come(t, 8, 18, contact, far)
-			f.blit(flip(espr[t%2]), ex, epal, 0)
-			bubble = ""
-			if shiny {
-				bubble = "めずらしい "
-			}
-			bubble += ename + "があらわれた！"
-			if kind == "golden" {
-				bubble += "　まぶしい！"
-			}
-			bubble += map[string]string{"rare": "　おそろしい気配…", "hard": "　かたそうだ", "fast": "　すばしこそうだ"}[trait]
-			if et, ok := ENEMY_TALK[p.Base]; t >= 15 && ok && kind == "battle" {
-				bubble = ename + et[p.Etalk%len(et)]
-			}
-		case 18 <= t && t < 22:
-			if fled && t >= 20 {
-				hero = HERO_WALK[0]
-				if t == 20 {
-					f.blit(SPOOF, contact, nil, 0)
-				}
-				if trait == "fast" {
-					bubble = ename + "は すばやく にげだした！"
-				} else {
-					bubble = ename + "はにげだした…"
-				}
-			} else {
-				attack := t%2 == 0
-				if attack {
-					hero = SHERO_ATTACK
-				} else {
-					hero = HERO_WALK[0]
-				}
-				magic := attack && p.Style == "magic"
-				var hit Sprite
-				if attack {
-					hit = flash(espr[0])
-				} else {
-					hit = espr[t%2]
-				}
-				var hp Pal
-				if magic {
-					hp = Pal{'W': PAL['O']}
-				} else if !attack {
-					hp = epal
-				}
-				f.blit(flip(hit), contact, hp, 0)
-				switch {
-				case !attack:
-					switch trait {
-					case "strong":
-						bubble = ename + "の たいあたり！ " + itoa(p.Dmg) + " のダメージ！ いたい！"
-					case "poison":
-						bubble = ename + "の どくのいき！ 顔色がわるくなった…"
-					case "heal":
-						bubble = ename + "は 傷をなおした"
-					default:
-						if p.EnemyHit {
-							bubble = ename + "のこうげき！ " + itoa(p.Dmg/2) + " のダメージをうけた"
-						} else {
-							bubble = ename + "のこうげき！ ひらりとかわした"
-						}
-					}
-				case trait == "hard" && t < 20:
-					bubble = "かきん！ " + ename + "に 1 のダメージ…"
-				case trait == "hard":
-					bubble = "会心のひとふり！ かたい" + ename + "を わった！"
-				case magic:
-					bubble = "ほのおのまほう！ " + ename + "に " + itoa(p.Dmg*2) + " のダメージ"
-				case p.Style == "critical" && t == 20:
-					bubble = "クリティカル！ " + ename + "に " + itoa(p.Dmg*3) + " のダメージ"
-				default:
-					bubble = "やあっ！ " + ename + "に " + itoa(p.Dmg) + " のダメージ"
-				}
-			}
-		case 22 <= t && t < 24 && !fled:
-			if t == 22 {
-				f.blit(SPOOF, contact, nil, 0)
-			}
-			var gold int
-			switch {
-			case kind == "golden":
-				gold = 100
-			case p.Base == "ぷるぷる":
-				gold = p.Exp * p.Jelly.Mult
-			case kind == "halloween":
-				gold = p.Exp * 2
-			default:
-				gold = p.Exp
-			}
-			bubble = ename + "をたおした！ " + itoa(gold) + "ゴールド"
-			if kind == "golden" {
-				bubble += " 大もうけだ！"
-			}
-			if kind == "halloween" {
-				bubble = "トリック・オア・トリート！ おかしを もらった"
-			}
-		case p.Chest && p.Mimic && 24 <= t && t < 29:
-			hero = HERO_WALK[0]
-			switch {
-			case t == 24:
-				f.blit(SCHEST_CLOSED, contact, nil, 0)
-				bubble = "たからばこだ！"
-			case t < 27:
-				f.blit(SMIMIC, contact, nil, 0)
-				if t == 25 {
-					bubble = "はこおばけだった！"
-				} else {
-					bubble = "はこおばけが かみついてきた！"
-				}
-			case t == 27:
-				hero = SHERO_ATTACK
-				f.blit(flash(SMIMIC), contact, nil, 0)
-				bubble = "えいっ！ はこおばけをたおした！"
-			default:
-				bubble = "はこおばけは " + p.Item + "を おとしていった"
-			}
-		case p.Chest && 24 <= t && t < 27:
-			hero = HERO_WALK[0]
-			if t == 24 {
-				f.blit(SCHEST_CLOSED, contact, nil, 0)
-				bubble = "たからばこだ！"
-			} else {
-				f.blit(SCHEST_OPEN, contact, nil, 0)
-				bubble = p.Item + "をてにいれた！"
-			}
-		}
+	case "battle", "golden", "halloween", "dragon", "guardian":
+		return drawFight(f, p, t, hero, bubble, contact, far, adv, res)
+	case "fork", "forkend", "grave":
+		return drawQuest(f, p, t, hero, bubble, contact, far, adv)
 	case "fishing":
 		b := p.Bite
 		if t < 12 {
@@ -1055,52 +949,6 @@ func drawEpisode(f *Field, p *Plan, t int, hero Sprite, bubble string, contact, 
 						bubble += " 大当たり！"
 					}
 				}
-			}
-		}
-	case "dragon":
-		dx := contact + 8
-		switch {
-		case 8 <= t && t < 18:
-			ex := come(t, 8, 18, dx, far)
-			if t%2 != 0 {
-				f.blit(flip(SDRAGON), ex, nil, 0)
-			} else {
-				f.blit(flip(SDRAGON_2), ex, nil, 0)
-			}
-			if t >= 14 {
-				bubble = "ちびドラゴンがあらわれた！ つよそうだ…"
-			} else {
-				bubble = "なにか大きな影が…"
-			}
-		case 18 <= t && t < 26:
-			switch (t - 18) % 4 {
-			case 0:
-				hero = SHERO_ATTACK
-				f.blit(flip(flash(SDRAGON)), dx, nil, 0)
-				bubble = "やあっ！ ちびドラゴンに " + itoa(p.Dmg) + " のダメージ"
-			case 1:
-				hero = HERO_WALK[0]
-				f.blit(flip(SDRAGON_2), dx, nil, 0)
-				f.blit(flip(SFLAME), contact, nil, 0)
-				bubble = "ちびドラゴンは ほのおをはいた！"
-			case 2:
-				hero = SHERO_ATTACK
-				f.blit(flip(flash(SDRAGON)), dx, Pal{'W': PAL['O']}, 0)
-				bubble = "ほのおのまほう！ " + itoa(p.Dmg*2) + " のダメージ"
-			default:
-				hero = HERO_WALK[0]
-				f.blit(flip(SDRAGON), dx, nil, 0)
-				bubble = "ちびドラゴンは こちらをにらんでいる…"
-			}
-		case 26 <= t && t < 29:
-			hero = HERO_WALK[0]
-			if t == 26 {
-				f.blit(SPOOF, dx, nil, 0)
-			}
-			if t < 28 {
-				bubble = "ちびドラゴンをたおした！ 300ゴールド"
-			} else {
-				bubble = "すごい！ 伝説になれるかも"
 			}
 		}
 	case "merchant":

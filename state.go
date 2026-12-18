@@ -471,7 +471,7 @@ func updateXP(data *Dict, now V) *Dict {
 				sessions = NewDict()
 			}
 			xp := xpOf(st)
-			oldLv, _, _ := levelOf(xp)
+			oldLv := heroLevel(st)
 			cur := sessions.Get(sids)
 			var gain V = I(0)
 			// 会話ごとに累計の最大値を覚え、超えた分だけを足す。同じ会話を 2 つの窓で開くと（claude --continue など）、
@@ -505,7 +505,7 @@ func updateXP(data *Dict, now V) *Dict {
 			st.Set("xp", xp)
 			st.Set("sessions", kept)
 			st.Set("last_levelup", ll)
-			if lv, _, _ := levelOf(xp); lv > oldLv {
+			if heroLevel(st) > oldLv {
 				st.Set("last_levelup", now)
 			}
 			tmp := pjoin(STATE_DIR, ".state."+strconv.Itoa(os.Getpid())+".tmp")
@@ -524,12 +524,26 @@ func fmtGold(g V) string {
 
 // levelView は level_view(st, now, wcells) → (lv, label, pal, lvup)。
 func levelView(st *Dict, now V) (int, string, Pal, bool) {
-	xp := xpOf(st)
-	lv, into, need := levelOf(xp)
+	lv, into, need := levelOf(heroXP(st))
 	fillV := floordiv(mul(into, I(6)), I(need))
 	fill := toIndex(fillV)
 	adv := advOf(st)
-	label := fmtGold(adv.Get("gold")) + " Lv" + strconv.Itoa(lv) + " " + repeatStr("█", fill) + repeatStr("░", 6-fill)
+	hero := gd(adv, "hero")
+	job := gs(hero, "job")
+	vitals := ""
+	if hero != nil {
+		j := jobOf(job)
+		hp, hpMax, mp, mpMax := gi(hero, "hp"), maxHP(j, lv), gi(hero, "mp"), maxMP(j, lv)
+		vitals = job + " HP" + itoa(min(hp, hpMax)) + "/" + itoa(hpMax) + " MP" + itoa(min(mp, mpMax)) + "/" + itoa(mpMax)
+		if gi(hero, "poison") > 0 {
+			vitals += " 毒"
+		}
+		if inj := gd(hero, "inj"); inj != nil {
+			vitals += " " + INJURIES[gs(inj, "kind")].Name
+		}
+		vitals += " "
+	}
+	label := vitals + fmtGold(adv.Get("gold")) + " Lv" + strconv.Itoa(lv) + " " + repeatStr("█", fill) + repeatStr("░", 6-fill)
 	var tier Tier
 	for _, t := range TIERS {
 		if lv >= t.Lv {
@@ -538,6 +552,9 @@ func levelView(st *Dict, now V) (int, string, Pal, bool) {
 		}
 	}
 	pal := Pal{'B': tier.B, 'b': tier.Sb, 'G': SWORDS[toIndex(adv.Get("sword"))].Color}
+	if look, ok := JOB_LOOK[job]; ok {
+		pal['B'], pal['b'] = look.B, look.b
+	}
 	lvup := lt(sub(now, or(st.Get("last_levelup"), I(0))), I(LEVELUP_SHOW))
 	return lv, label, pal, lvup
 }
@@ -574,6 +591,18 @@ var advDefaults = []struct {
 	{"events", func() V { return &List{} }}, {"otoshidama", func() V { return "" }},
 	{"fireworks", func() V { return I(0) }}, {"steps", func() V { return I(-1) }},
 	{"lore", func() V { return &List{} }}, {"last_region", func() V { return nil }},
+	// 冒険者の一生（quest.go）
+	{"hero", func() V { return nil }}, {"cyc", func() V { return nil }},
+	{"ancestors", func() V { return &List{} }}, {"deaths", func() V { return I(0) }},
+	{"grave", func() V { return nil }}, {"next_job", func() V { return "" }},
+	{"last_death", func() V { return nil }}, {"last_birth", func() V { return nil }},
+	{"forge", func() V { return I(0) }}, {"guard", func() V { return I(0) }},
+	{"bond", func() V { return NewDict() }}, {"gate", func() V { return nil }},
+	{"ready", func() V { return I(0) }}, {"fork", func() V { return nil }},
+	{"last_fork", func() V { return "" }}, {"forks", func() V { return I(0) }},
+	{"karma", func() V { return I(0) }}, {"allies", func() V { return I(0) }},
+	{"lap_allies", func() V { return I(0) }}, {"lap_forks", func() V { return I(0) }},
+	{"endings", func() V { return NewDict() }}, {"last_ending", func() V { return nil }},
 }
 
 // sameType は isinstance(cur, type(v))。
@@ -661,6 +690,9 @@ func merchantOffer(adv *Dict, p *Plan) (string, int, bool) {
 			return sw.Name, sw.Price, true
 		}
 	}
+	if gi(advD(adv, "items"), "やくそう") < 3 {
+		return "やくそう", 8, false
+	}
 	return p.Shop.Name, p.Shop.Price, false
 }
 
@@ -703,6 +735,12 @@ func zukanWant() (map[string]bool, map[string]bool, map[string]bool) {
 	want := map[string]bool{}
 	for _, k := range ENEMY_KEYS {
 		want[k] = true
+	}
+	for _, e := range REGION_ENEMIES {
+		want[e.Name] = true
+	}
+	for _, g := range GUARDIANS {
+		want[g.Name] = true
 	}
 	for _, k := range []string{"きんのぷるぷる", "ちびドラゴン", "はこおばけ", "バグの魔物"} {
 		want[k] = true
@@ -809,6 +847,22 @@ var TITLES = []func(a *Dict, s int) bool{
 	func(a *Dict, s int) bool { g, t := zukan(a); return g == t },
 	func(a *Dict, s int) bool { return len(pySet(advL(a, "lore").a)) >= len(LORE) },
 	func(a *Dict, s int) bool { _, lap := regionOf(journey(a)); return ge(lap, I(1)) },
+	func(a *Dict, s int) bool { return gi(advD(a, "kills"), GUARDIANS[0].Name) >= 1 },
+	func(a *Dict, s int) bool { return gi(a, "deaths") >= 1 },
+	func(a *Dict, s int) bool { return gi(a, "deaths") >= 10 },
+	func(a *Dict, s int) bool { return gi(a, "forks") >= 20 },
+	func(a *Dict, s int) bool { return gi(a, "forge") >= FORGE_MAX },
+	func(a *Dict, s int) bool {
+		for _, w := range []string{"puppy", "cat", "slime"} {
+			if hasPet(a, w) && bondLv(a, w) >= 10 {
+				return true
+			}
+		}
+		return false
+	},
+	func(a *Dict, s int) bool { return gi(advD(a, "endings"), "slay") >= 1 },
+	func(a *Dict, s int) bool { return gi(advD(a, "endings"), "peace") >= 1 },
+	func(a *Dict, s int) bool { return gi(advD(a, "endings"), "bonds") >= 1 },
 }
 
 func checkTitles(adv *Dict, now V) {
@@ -839,18 +893,24 @@ func init() {
 }
 
 // applyOutcome は apply_outcome(adv, p, sid, n, now)。
-func applyOutcome(adv *Dict, p *Plan, sid string, n int64, now V) *Dict {
+func applyOutcome(st, adv *Dict, p *Plan, sid string, n, nowSec int64) *Dict {
+	now := I64(nowSec)
 	kind := p.Kind
 	res := dictOf("n", n)
 	first := lt(adv.Get("steps"), I(0))
 	bi, bl := regionOf(journey(adv))
-	adv.Set("steps", add(journey(adv), I(1)))
+	region0 := p.Region
+	if finishCycle(st, adv, p, res, n, nowSec) {
+		adv.Set("steps", add(journey(adv), I(1)))
+	} else if first {
+		adv.Set("steps", journey(adv))
+	}
 	ai, al := regionOf(adv.Get("steps"))
 	if ai != bi || !eq(al, bl) || first {
 		adv.Set("last_region", dictOf("t", now, "i", I(ai), "lap", al))
 	}
 	if kind == "stele" {
-		key := strconv.Itoa(p.Region) + "-" + strconv.Itoa(p.LoreI)
+		key := strconv.Itoa(region0) + "-" + strconv.Itoa(p.LoreI)
 		isNew := !inList(key, advL(adv, "lore"))
 		res.Set("new", isNew)
 		if isNew {
@@ -858,44 +918,14 @@ func applyOutcome(adv *Dict, p *Plan, sid string, n int64, now V) *Dict {
 			l.a = append(l.a, key)
 		}
 	}
-	kill := func(name string, gold V) {
-		incKey(advD(adv, "kills"), name, I(1))
-		adv.Set("gold", add(adv.Get("gold"), gold))
-		adv.Set("earned", add(adv.Get("earned"), gold))
-	}
 	items := func() *Dict { return advD(adv, "items") }
 	switch {
-	case kind == "battle" && p.Trait == "fast" && p.Flee:
-		// 逃げられた
 	case kind == "battle":
-		mult := 1
-		if p.Base == "ぷるぷる" {
-			mult = p.Jelly.Mult
-		}
-		kill(p.Ename, I(p.Exp*mult))
-		if p.Base == "ぷるぷる" && p.SlimeChance && !truthy(adv.Get("slime")) {
+		won := truthy(gdGet(gd(gd(adv, "cyc"), "out"), "win"))
+		if won && p.Base == "ぷるぷる" && p.SlimeChance && !truthy(adv.Get("slime")) {
 			adv.Set("slime", p.Ename)
 			res.Set("slime_join", true)
 		}
-		if p.Chest {
-			if p.Mimic {
-				kill("はこおばけ", I(0))
-			}
-			if hasSuffix(p.Item, "ゴールド") {
-				adv.Set("gold", add(adv.Get("gold"), I(20)))
-				adv.Set("earned", add(adv.Get("earned"), I(20)))
-			} else {
-				incKey(items(), p.Item, I(1))
-			}
-		}
-	case kind == "halloween":
-		kill("かぼちゃおばけ", I(p.Exp*2))
-		incKey(items(), "おかし", I(1))
-	case kind == "golden" && !p.Flee:
-		kill("きんのぷるぷる", I(100))
-	case kind == "golden":
-	case kind == "dragon":
-		kill("ちびドラゴン", I(300))
 	case kind == "fishing":
 		incKey(advD(adv, "fish"), p.Catch.Name, I(1))
 	case kind == "traveler":
@@ -965,7 +995,8 @@ func applyOutcome(adv *Dict, p *Plan, sid string, n int64, now V) *Dict {
 	} else {
 		q = dictOf("d", d, "prog", I(0), "done", false)
 	}
-	hit := (qk == "kill" && kind == "battle" && p.Base == qe) || (qk == "fish" && kind == "fishing") ||
+	won := truthy(or(gdGet(gd(gd(adv, "cyc"), "out"), "win"), false))
+	hit := (qk == "kill" && kind == "battle" && p.Base == qe && won) || (qk == "fish" && kind == "fishing") ||
 		(qk == "dig" && kind == "dig") || (qk == "cook" && kind == "cook")
 	if hit && !truthy(q.Index("done")) {
 		q.Set("prog", add(q.Index("prog"), I(1)))
@@ -1230,6 +1261,18 @@ func floorDiv64(a, b int64) int64 {
 
 // planFor は plan_for(now, sid, adv) → (n, t, rng, p)。
 func planFor(now int64, sid string, adv *Dict) (int64, int64, *PyRandom, *Plan) {
+	n, t, rng, p := planRaw(now, sid, adv)
+	overlay(p, adv, n)
+	return n, t, rng, p
+}
+
+// planBase は、記録（cyc）を重ねる前の段取り。周期の始めに stepBegin が使う。
+func planBase(now int64, sid string, adv *Dict) *Plan {
+	_, _, _, p := planRaw(now, sid, adv)
+	return p
+}
+
+func planRaw(now int64, sid string, adv *Dict) (int64, int64, *PyRandom, *Plan) {
 	seed := int64(crc32.ChecksumIEEE([]byte(sid)))
 	x := now + seed%CYCLE
 	n := floorDiv64(x, CYCLE)
@@ -1248,6 +1291,13 @@ func planFor(now int64, sid string, adv *Dict) (int64, int64, *PyRandom, *Plan) 
 	if p.Kind == "battle" && boost != "" && !p.Shiny && p.Base != "ぷるぷる" &&
 		NewPyRandomV(add(mul(I64(n), I(31)), I(7))).Random() < 0.35 {
 		p.Ename, p.Base = boost, boost
+	} else if p.Kind == "battle" && p.Base != "ぷるぷる" && p.Ename == p.Base {
+		// その地方だけの敵
+		rr := NewPyRandomV(add(mul(I64(n), I(37)), I(11)))
+		if pool := enemiesIn(p.Region); len(pool) > 0 && rr.Random() < 0.65 {
+			e := pool[rr.ChoiceIdx(len(pool))]
+			p.Ename, p.Base, p.Trait = e.Name, e.Name, e.Trait
+		}
 	}
 	r := advD(adv, "res").Get(sid)
 	if p.Kind == "cat" && truthy(adv.Get("cat_joined")) {
@@ -1282,7 +1332,9 @@ func recordCycle(st *Dict, sid string, now int64) *Dict {
 			if rd, ok := r.(*Dict); ok && eq(rd.Get("n"), n) {
 				return
 			}
-			advD(adv, "res").Set(sid, applyOutcome(adv, p, sid, n, I64(now)))
+			st.Set("adv", adv)
+			n, _, _, p := planFor(now, sid, adv)
+			advD(adv, "res").Set(sid, applyOutcome(st, adv, p, sid, n, now))
 			live, ok := st.Get("sessions").(*Dict)
 			if !ok {
 				live = NewDict()
@@ -1304,8 +1356,66 @@ func recordCycle(st *Dict, sid string, now int64) *Dict {
 	return st
 }
 
+// beginCycle は、新しい周期の出来事を決めて保存する（同じ周期では 1 回だけ書く）。
+func beginCycle(st *Dict, sid string, now int64) *Dict {
+	adv := advOf(st)
+	n := floorDiv64(now+int64(crc32.ChecksumIEEE([]byte(sid)))%CYCLE, CYCLE)
+	if c := gd(adv, "cyc"); c != nil && eq(c.Get("n"), I64(n)) {
+		return st
+	}
+	path := pjoin(STATE_DIR, "state.json")
+	try(func() {
+		osErr(makedirs(STATE_DIR, 0o700))
+		osErr(withLock(pjoin(STATE_DIR, "lock"), func() {
+			st = readState(path)
+			adv := advOf(st)
+			if !stepBegin(st, adv, sid, n, now) {
+				return
+			}
+			st = st.Copy()
+			st.Set("adv", adv)
+			tmp := pjoin(STATE_DIR, ".state."+strconv.Itoa(os.Getpid())+".tmp")
+			osErr(writeReplace(tmp, path, st))
+		}))
+	}, "OSError")
+	return st
+}
+
+func gdGet(d *Dict, k string) V {
+	if d == nil {
+		return nil
+	}
+	return d.Get(k)
+}
+
+func enemiesIn(region int) []RegionEnemy {
+	var out []RegionEnemy
+	for _, e := range REGION_ENEMIES {
+		for _, r := range e.Region {
+			if r == region {
+				out = append(out, e)
+			}
+		}
+	}
+	return out
+}
+
 func statusTalk(adv *Dict, now V) []string {
 	var out []string
+	if h := gd(adv, "hero"); h != nil {
+		out = append(out, "わたしは "+itoa(gi(h, "gen"))+" 代目、"+gs(h, "job")+"の "+gs(h, "name"))
+		if inj := gd(h, "inj"); inj != nil {
+			out = append(out, INJURIES[gs(inj, "kind")].Name+"が いたむ…")
+		}
+	}
+	if g := gd(adv, "grave"); g != nil {
+		out = append(out, "先代 "+gs(g, "name")+"の墓を さがさなければ")
+	}
+	for _, w := range partyOf(adv) {
+		if b := bondLv(adv, w); b >= 3 {
+			out = append(out, BOND_TALK[w][b%len(BOND_TALK[w])])
+		}
+	}
 	k := pySum(dictValues(advD(adv, "kills")))
 	if truthy(k) {
 		out = append(out, "これまでに "+pstr(k)+" 体のモンスターをたおした")

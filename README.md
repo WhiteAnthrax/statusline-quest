@@ -16,7 +16,7 @@ Claude Code に頼むのがいちばん手軽です。貼る文は「[Claude Cod
 
 | 行 | 中身 | `HERO_MODE=octant` | 指定なし |
 |---|---|---|---|
-| 草原 | 騎士・仲間・敵の絵。1 行目に吹き出しの台詞と、右端に `2687G Lv26 ████░░`（持っているゴールド・レベル・次のレベルまでの経験値。6 マスが全部埋まるとレベルが上がる） | 4 行 | 8 行 |
+| 草原 | 騎士・仲間・敵の絵。1 行目に吹き出しの台詞と、右端に `騎士 HP64/64 MP16/16 1396G Lv10 ████░░`（職業・HP・MP・持っているゴールド・レベル・次のレベルまでの経験値）。戦いの間は自分の HP と敵の残り体力だけになる | 4 行 | 8 行 |
 | 情報 1 | `[ユーザー@ホスト フォルダ][ブランチ]` モデル名・推論の設定 | 1 行 | 1 行 |
 | 情報 2 | コンテキストの使用率・利用上限（5 時間・週）・キャッシュ・変更行数・経過時間 | 1 行 | 1 行 |
 
@@ -27,8 +27,11 @@ Claude Code に頼むのがいちばん手軽です。貼る文は「[Claude Cod
 - **大陸を旅する物語**: 舞台は「コードの大陸」。騎士は大陸をむしばむ「バグの王」を追って、作業した時間に応じて 6 つの地方（はじまりの草原・ささやきの森・こはくの砂丘・しろがね雪原・ほのおの山道・星ふる丘）を順に進む。地方ごとに草原の色・出やすい敵・独り言が変わり、章の物語は冒険の書で読める。最後の地方の先は 2 周目へ
 - **30 秒ごとに出来事が 1 つ起きる**: 戦闘、釣り、古い石碑（地方の言い伝えを集められる。全 18 個）、吟遊詩人（騎士の冒険を歌にする）、旅の魔法使い（Claude Code の小技を教えてくれる）、旅の商人、こいぬ、ねこ、穴掘り、料理、にわか雨、村、ちびドラゴンなど。夜だけ流れ星、季節ごとに正月・バレンタイン・七夕・夏の花火・ハロウィン・クリスマスの行事も起きる
 - **作業に反応する**（hook を入れたときだけ）: 反応の一覧は「入れ方」の手順 3 の表にあります。出来事・経験値・ゴールド・図鑑は hook が無くても動きます
-- **育つ**: 経験値（変更した行数と、Claude が考えていた時間で増える）でレベルが上がり、鎧の色が変わる。ゴールドを貯めると、旅の商人からより強い剣を買える
-- **集める**: 図鑑（敵・魚・掘り出し物の 31 種）、称号 31 種、仲間（こいぬ・ねこ・ぷるぷる＝スライム。出来事で何度も会うと仲間になり、仲間になった全員が騎士の後ろに並んでついてくる。ぷるぷるは色ごとに性質が違う）、毎日変わるクエスト
+- **冒険者の一生**: HP・MP・毒・怪我があり、HP が尽きるとその冒険者は永久に倒れる。次の代は別の職業・名前で旅を受けつぐ（くわしくは「[冒険者の一生](#冒険者の一生)」）
+- **育つ**: 経験値（変更した行数と、Claude が考えていた時間で増える）でレベルが上がる。ゴールドを貯めると、旅の商人からより強い剣を買える。「ほしのかけら」で剣を、「ひかるいし」で鎧を、村のかじ屋がきたえてくれる
+- **地方の主とバグの王**: 6 つの地方の終わりに主が待ち、勝つまで次へ進めない。最後はバグの王との決戦で、旅の途中の選び方によって結末が 3 通りに分かれる
+- **分かれ道**: ときどき二択が起きる。コマンドで選べ、返事をしなければ冒険者が自分で決める
+- **集める**: 図鑑 49 種（敵・主・魚・掘り出し物）、称号 40 種、仲間（こいぬ・ねこ・ぷるぷる＝スライム）、毎日変わるクエスト。仲間は一緒に歩くほどきずなが深まり（Lv10 まで）、こいぬは一緒に攻撃し、ねこは物を拾い、ぷるぷるは盾になる
 - **景色が変わる**: 昼・夕方・夜（ほたる）、冬は雪、4 月は桜
 
 Claude Code を複数の窓で同時に使っても、冒険は 1 つです。どの窓にも同じ騎士と同じ出来事が出て、進む速さは窓の数で変わりません（作業への反応とバグの魔物は窓ごと、経験値は窓ごとの作業量の合計）。
@@ -216,9 +219,35 @@ go install github.com/WhiteAnthrax/statusline-quest@latest
 
 以前の版は Python の 1 ファイル（`~/.claude/statusline-quest.py`）でした。冒険の記録の場所（`~/.claude/statusline-quest/`）も形も同じなので、レベル・図鑑などはそのまま引き継がれます。手順 1 で実行ファイルを置き、settings.json で `statusline-quest.py` を呼んでいるところ（`python3 -I ~/.claude/statusline-quest.py` など。ステータスラインと hook のすべて）を `~/.claude/statusline-quest/bin/statusline-quest` に置き換えます。後ろの `hook` はそのまま残します。Python 版に無かったイベントがあれば、手順 3 のとおり足します。動くのを確かめたら、古い `~/.claude/statusline-quest.py` は消してかまいません。
 
+## 冒険者の一生
+
+| 職業 | 必殺技 | 特徴 |
+|---|---|---|
+| 騎士 | まもりの かまえ | HP が高く、次に受ける攻撃を半分にする |
+| 魔法使い | ほのおの まほう | MP が高く、かたい敵にも魔法がよく効く |
+| 盗賊 | ふいうち | 逃げ上手。かぎが無くても宝箱を開ける |
+| 僧侶 | いやしの いのり | 自分の傷を癒やし、怪我の治りも早い |
+| 狩人 | ねらいうち | いつも先に攻撃する。釣りと料理で多く回復する |
+| 侍 | いあいぎり | 会心が出やすい。当たれば大きい |
+
+- **回復**: 料理・宿屋（村）・雨宿りで回復します。Claude の手が空いている間も、焚き火で休んで回復します。危なくなると、やくそうを使ったり逃げたりします。
+- **怪我**: 大きな攻撃を受けると、腕（攻撃が弱まる）・足（よけにくい）・頭（技が出にくい）を怪我します。作業 12 分ほどか、宿屋で治ります。
+- **倒れたら**: 次の代は、先代の 3 分の 1 のレベルと半分のゴールドで始まります。はじめの 40 分ほどは「先代の加護」で受けるダメージが減ります。剣と残りの持ち物は墓に残り、あとで墓を見つけると受けつげます（その前にまた倒れると、前の墓は失われます）。
+- **残るもの**: 図鑑・称号・石碑・仲間・旅の進み具合は、代替わりしても残ります（主に敗れたときは、30 分ほど手前から歩き直します）。
+- **目安**: 早回しの計算では、1 人の平均は作業 2〜5 時間ほど（作業量が多いほど長生き）、1 周は 41〜52 時間ほどです。
+
+分かれ道で選ぶ・次の代の職業を決めるには、次のコマンドを使います。Claude Code の中では、先頭に `!` を付けて打てます。
+
+```sh
+~/.claude/statusline-quest/bin/statusline-quest choose 1      # または 2。返事を待つのは作業 5 分ほど
+~/.claude/statusline-quest/bin/statusline-quest next 侍       # 次の代の職業（決めなければ、今と違う職業からランダム）
+```
+
+v1.0 から更新したときは、今のレベル・ゴールド・剣のまま、初代の騎士「アルト」として続きます。
+
 ## 冒険の書
 
-図鑑・称号・仲間・持ち物を一覧で見られます。
+今の冒険者・先祖たち・結末・図鑑・称号・仲間・持ち物を一覧で見られます。
 
 ```sh
 ~/.claude/statusline-quest/bin/statusline-quest book
@@ -272,7 +301,7 @@ The screenshot above shows only the field. The real status line looks like this:
 
 | Rows | Content | `HERO_MODE=octant` | default |
 |---|---|---|---|
-| Field | Knight, companions and enemies. Speech bubble on the first row; at the right end, `2687G Lv26 ████░░` (gold, level, and experience toward the next level: the level goes up when all six blocks are filled) | 4 | 8 |
+| Field | Knight, companions and enemies. Speech bubble on the first row; at the right end, `騎士 HP64/64 MP16/16 1396G Lv10 ████░░` (job, HP, MP, gold, level, and experience toward the next level); during a fight, only your HP and the enemy's remaining strength | 4 | 8 |
 | Info 1 | `[user@host dir][branch]` model, reasoning effort | 1 | 1 |
 | Info 2 | Context usage, usage limits (5-hour / weekly), cache, changed lines, elapsed time | 1 | 1 |
 
@@ -283,8 +312,11 @@ That is 6 rows with `HERO_MODE=octant` and 10 rows by default. The field is hidd
 - **A journey across a continent**: the knight chases the Bug King across six regions (meadow, whispering forest, amber dunes, silver snowfield, fire mountain path, starfall hill), advancing with the time you spend working. Each region has its own colors, enemies and chatter, and its chapter of the story is in the adventure log. After the last region, a new lap begins.
 - **An event every 30 seconds**: battles, fishing, ancient steles (collect 18 pieces of regional lore), a bard who turns your adventure into song, a wandering wizard who shares Claude Code tips, a merchant, a puppy, a cat, digging, cooking, rain showers, villages, a baby dragon, and more. Shooting stars at night, plus seasonal events (New Year, Valentine's Day, Tanabata, summer fireworks, Halloween, Christmas).
 - **Reacts to your session** (only with the hooks installed): see the table in step 3 of Install. Events, experience, gold and the collection work without hooks.
-- **Progression**: experience (from changed lines and Claude's thinking time) raises your level and changes the armor color. Save gold to buy stronger swords from the merchant.
-- **Collections**: a collection of 31 entries (enemies, fish and finds), 31 titles, companions (puppy, cat, slime; meet one often enough and it joins you, and every companion follows behind the knight; each slime color has its own trait) and a daily quest.
+- **One life per hero**: heroes have HP, MP, poison and injuries. When HP runs out that hero is gone for good, and an heir with a new name and one of six jobs (knight, mage, thief, priest, hunter, samurai) takes over with a third of the level and half the gold. The sword and items stay in a grave the heir may find. Collections, titles, companions and travel progress are kept.
+- **Progression**: experience (from changed lines and Claude's thinking time) raises the hero's level. Buy stronger swords from the merchant; the village smith uses star shards and shining stones to improve sword and armor.
+- **Guardians and the Bug King**: a guardian blocks the end of each region until defeated. The final battle with the Bug King has three endings that depend on your choices.
+- **Crossroads**: now and then a two-way choice appears. Answer with `statusline-quest choose 1|2`, or the hero decides. `statusline-quest next <job>` picks the next heir's job (騎士, 魔法使い, 盗賊, 僧侶, 狩人, 侍).
+- **Collections**: 49 entries (enemies, guardians, fish and finds), 40 titles and a daily quest. Companions (puppy, cat, slime) grow closer the longer they walk with you: the puppy joins attacks, the cat brings items, the slime shields you.
 - **Scenery**: day, evening and night (with fireflies), snow in winter, cherry blossoms in April.
 
 If you run Claude Code in several terminals, they all share one adventure: every window shows the same knight and the same events, and extra windows do not speed it up (session reactions and the Bug Monster are per window; experience adds up across windows).

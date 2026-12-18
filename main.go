@@ -6,6 +6,7 @@
 //	hook（UserPromptSubmit / PostToolUse / PostToolUseFailure / Notification / Stop / StopFailure）に `statusline-quest hook`
 //	冒険の書: `statusline-quest book`
 //
+//	分かれ道で選ぶ: `statusline-quest choose 1|2`　次の代の職業を決める: `statusline-quest next <職業>`
 //	版の表示: `statusline-quest version`
 //
 // 環境変数・記録（~/.claude/statusline-quest/ の state.json・events/）の形は旧 Python 版と同じで、そのまま引き継げる。
@@ -70,6 +71,23 @@ func run() (code int) {
 	}
 	if len(args) == 1 && args[0] == "book" {
 		writeOut(bookMain())
+		return 0
+	}
+	if len(args) >= 1 && (args[0] == "choose" || args[0] == "next") {
+		arg := ""
+		if len(args) == 2 {
+			arg = args[1]
+		}
+		msg, ok := "", false
+		if args[0] == "choose" {
+			msg, ok = chooseMain(arg)
+		} else {
+			msg, ok = nextMain(arg)
+		}
+		writeOut(msg + "\n")
+		if !ok {
+			return 2
+		}
 		return 0
 	}
 	writeOut(statusMain())
@@ -156,6 +174,7 @@ func statusMain() string {
 			// 元のコードは int64 に収まらない時刻でも経験値の記録までは進み、時刻の変換（localtime）で落ちる
 			now := asTime(nowV)
 			if isWorking(data, now, rec) {
+				st = beginCycle(st, WORLD, now)
 				st = recordCycle(st, WORLD, now)
 			}
 			st = recordBoss(st, sid, rec, I64(now))
@@ -614,11 +633,12 @@ func bookMain() string {
 	st := readState(pjoin(STATE_DIR, "state.json"))
 	adv := advOf(st)
 	var now V = pyTimeNow()
-	xp := xpOf(st)
+	st.Set("adv", adv)
+	xp := heroXP(st)
 	lv, into, need := levelOf(xp)
 	Y, C, G, D, R := "\x1b[1;33m", "\x1b[1;36m", "\x1b[32m", "\x1b[2m", RESET
 	out := []string{Y + "━━━━━━━━━━━━ 冒険の書 ━━━━━━━━━━━━" + R,
-		"Lv" + itoa(lv) + "  経験値 " + pstr(xp) + "（次のレベルまで " + pstr(sub(I(need), into)) + "）",
+		heroLine(st, adv, lv), "Lv" + itoa(lv) + "  経験値 " + pstr(xp) + "（次のレベルまで " + pstr(sub(I(need), into)) + "）",
 		"ゴールド " + pstr(adv.Get("gold")) + "（これまでに稼いだ " + pstr(adv.Get("earned")) + "）"}
 	nxt := add(adv.Get("sword"), I(1))
 	line := "剣: " + SWORDS[toIndex(adv.Get("sword"))].Name
@@ -629,10 +649,11 @@ func bookMain() string {
 		line += "  （最強の剣！）"
 	}
 	out = append(out, line)
+	out = append(out, gearLine(adv))
 	names := map[string]string{"puppy": "こいぬ", "cat": "ねこ", "slime": pstr(adv.Get("slime"))}
 	var party, hint []string
 	for _, w := range partyOf(adv) {
-		party = append(party, names[w])
+		party = append(party, names[w]+" きずなLv"+itoa(bondLv(adv, w)))
 	}
 	if !truthy(adv.Get("companion")) {
 		hint = append(hint, "こいぬに会った "+pstr(adv.Get("puppy"))+"/"+itoa(PUPPY_JOIN)+" 回")
@@ -664,6 +685,7 @@ func bookMain() string {
 	out = append(out, C+"旅の記録"+R+"  "+pstr(add(lap, I(1)))+" 周目  第"+itoa(ri+1)+"章 "+REGIONS[ri].Name+
 		"  "+D+"（次の地方まで あと約 "+pstr(floordiv(mul(pyMax2(I(1), nxtR), I(CYCLE)), I(60)))+" 分の作業）"+R)
 	out = append(out, "  "+REGIONS[ri].Chapter)
+	out = append(out, questBook(adv, ri, C, G, D, R)...)
 	read := pySet(advL(adv, "lore").a)
 	cnt := 0
 	for _, l := range LORE {
@@ -729,7 +751,7 @@ func bookMain() string {
 	items := advD(adv, "items")
 	var others []string
 	for _, k := range items.keys {
-		if !findSet[k] {
+		if !findSet[k] && gi(items, k) > 0 {
 			others = append(others, k)
 		}
 	}
