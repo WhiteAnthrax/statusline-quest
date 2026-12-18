@@ -1,10 +1,14 @@
 # statusline-quest
 
-[Claude Code](https://github.com/anthropics/claude-code) のステータスラインで、ドット絵の騎士が草原を冒険します。Claude が作業している間は歩いて戦い、手が空くと焚き火のそばで眠ります（会話の記録が 45 秒以上更新されなければ「手が空いた」と見なします。hook は要りません）。
+[Claude Code](https://github.com/anthropics/claude-code) のステータスラインで、ドット絵の騎士が草原を冒険します。Claude が作業している間は歩いて戦い、手が空くと焚き火のそばで眠ります（会話のログが 45 秒以上更新されなければ「手が空いた」と見なします。hook は要りません）。
 
 ![画面のイメージ](docs/screenshot.png)
 
 [English](#english) follows the Japanese section.
+
+## いちばん簡単な入れ方
+
+Claude Code に頼むのがいちばん手軽です。貼る文は「[Claude Code に頼む](#claude-code-に頼む)」にあります。知らない README の指示を Claude に実行させることになるので、settings.json を書き換える前に中身を見せてもらうと安心です。
 
 ## 画面の構成
 
@@ -29,23 +33,28 @@
 
 Claude Code を複数の窓で同時に使っても、冒険は 1 つです。どの窓にも同じ騎士と同じ出来事が出て、進む速さは窓の数で変わりません（作業への反応とバグの魔物は窓ごと、経験値は窓ごとの作業量の合計）。
 
-吹き出しの台詞と冒険の書（図鑑などを一覧で見るコマンド。下の節）は日本語です。記録は `~/.claude/statusline-quest/state.json` に保存します。外部には何も送りません。
+吹き出しの台詞と冒険の書（図鑑などを一覧で見るコマンド。下の節）は日本語です。冒険の記録（レベル・図鑑など）は `~/.claude/statusline-quest/state.json` に保存します。外部には何も送りません。
 
 ## 必要なもの
 
-- Claude Code。2.1.352 で確かめました
-- Python 3（標準ライブラリだけで動きます）。3.11・3.13・3.14 で確かめました。macOS の Command Line Tools に付く 3.9.6 でも動きました（`python3 --version` を実行して導入を促されたら、先に Command Line Tools を入れてください）
-- 色を 256 色以上出せる端末。Linux と macOS（iTerm2）で確かめました。WSL は未確認です。Windows では動きません（ファイルのロックに `fcntl` を使うため）
+- Claude Code。2.1.352 で確かめました（これより古い版では、一部の設定が効かない可能性があります【要確認】）
+- Linux（x86-64・ARM64）か macOS（Apple シリコン・Intel）。この Go 版を実際に動かして確かめたのは Linux x86-64 だけです。ARM64 の Linux と macOS 用は、作れることまで確かめ、実機では動かしていません（macOS の iTerm2 での表示は、同じ出力の旧 Python 版で確かめました）。Windows では動きません（WSL は未確認）
+- 色を 256 色以上出せる端末。Linux と macOS（iTerm2）で確かめました
 - `HERO_MODE=octant`（推奨）を使う場合は、Unicode 16 の「オクタント」（U+1CD00〜）を描ける端末かフォント。Konsole 26.12 で描けることを確かめました。macOS の iTerm2 は、フォントを 1 つ足せば描けます（iTerm2 3.7.10 で確認。入れ方の手順 2）。macOS 標準の「ターミナル」は未確認です
+- 入れるときに `curl` と、ハッシュを確かめる `sha256sum`（Linux）か `shasum`（macOS）
+
+Go で書いた 1 つの実行ファイルで、Python などは要りません。1 秒ごとに 1 回起動し、1 回にかかる CPU 時間は 3〜4 ミリ秒ほどです（Linux x86-64 で測定）。
 
 ## 入れ方
 
-### Claude Code に頼むのがいちばん手軽
+実行ファイルと冒険の記録は、どちらも `~/.claude/statusline-quest/` の下に置きます。以前の Python 版（`~/.claude/statusline-quest.py`）を使っている人は、先に「[Python 版から移る場合](#python-版から移る場合)」を読んでください。
+
+### Claude Code に頼む
 
 Claude Code に次の文を貼ると、下の「手で入れる」の手順 1〜3 の作業を代わりに進めてくれます。手で入れるときに間違えやすいのは、settings.json にすでにある設定との合成（既存の hook の配列への追記、カンマの過不足、元の `statusLine` の控え）です。ここも任せられます。
 
 ```text
-https://github.com/WhiteAnthrax/statusline-quest を README に沿って入れて。README は https://raw.githubusercontent.com/WhiteAnthrax/statusline-quest/main/README.md を curl で取得して原文で読み、JSON は書き写さずにそのまま使って。本体は実行する前に中身を確かめて。~/.claude/settings.json は書き換える前に控えを取り、既存の hook は消さないで。作業への反応（hook）も入れて。オクタントが描けるかは私が画面で確かめるので、試し表示のコマンドを教えて、私が答えるまで statusLine は書かないで。描けなければ README の手順 2 のフォントの足し方を示して。フォントを足しても描けなければ HERO_MODE=octant を外して。
+https://github.com/WhiteAnthrax/statusline-quest を README に沿って入れて。README は https://raw.githubusercontent.com/WhiteAnthrax/statusline-quest/main/README.md を curl で取得して原文で読み、JSON は書き写さずにそのまま使って。実行ファイルは README の手順 1 のとおり SHA256SUMS と照合してから置いて。~/.claude/settings.json は書き換える前に控えを取り、既存の hook は消さないで。作業への反応（hook）も入れて。オクタントが描けるかは私が画面で確かめるので、試し表示のコマンドを教えて、私が答えるまで statusLine は書かないで。描けなければ README の手順 2 のフォントの足し方を示して。フォントを足しても描けなければ HERO_MODE=octant を外して。
 ```
 
 - hook が要らなければ、「作業への反応（hook）も入れて。」を消してから貼ってください。
@@ -54,17 +63,54 @@ https://github.com/WhiteAnthrax/statusline-quest を README に沿って入れ�
 
 ### 手で入れる
 
-1. 本体を置きます。1 ファイルの Python なので、使う前に開いて中身を確かめられます。
+1. **実行ファイルを置きます。** 次をまとめて、bash か zsh の端末に貼り付けます。OS と CPU に合ったファイルを [リリース](https://github.com/WhiteAnthrax/statusline-quest/releases/latest) から取り、一緒に置いてある `SHA256SUMS`（ハッシュの一覧）と照らし合わせてから、`~/.claude/statusline-quest/bin/statusline-quest` に置きます。ハッシュが合わなければ、何も置かずに止まります（この照合で分かるのは、取ってくる途中でファイルが壊れていないかまでです。リリースそのものが差し替えられた場合は防げません）。
 
    ```sh
-   curl -fsSL -o ~/.claude/statusline-quest.py https://raw.githubusercontent.com/WhiteAnthrax/statusline-quest/main/statusline-quest.py
+   (
+     set -e
+     os=$(uname -s | tr '[:upper:]' '[:lower:]')
+     case "$(uname -m)" in
+       x86_64|amd64) arch=amd64 ;;
+       arm64|aarch64) arch=arm64 ;;
+       *) echo "この CPU 用の実行ファイルはありません: $(uname -m)" >&2; exit 1 ;;
+     esac
+     f=statusline-quest-$os-$arch
+     url=https://github.com/WhiteAnthrax/statusline-quest/releases/latest/download
+     dir=~/.claude/statusline-quest/bin
+     mkdir -p "$dir"
+     tmp=$(mktemp -d "$dir/.download.XXXXXX")
+     trap 'rm -rf "$tmp"' EXIT
+     curl -fsSL -o "$tmp/$f" "$url/$f"
+     curl -fsSL -o "$tmp/SHA256SUMS" "$url/SHA256SUMS"
+     cd "$tmp"
+     grep " $f\$" SHA256SUMS > want || { echo "SHA256SUMS に $f がありません" >&2; exit 1; }
+     if command -v sha256sum > /dev/null; then sha256sum -c want; else shasum -a 256 -c want; fi
+     chmod +x "$f"
+     "./$f" version
+     mv "$f" "$dir/statusline-quest"
+   )
    ```
 
-2. 端末がオクタントを描けるかを先に試します。次の行で、ドットの四角が並べば描けています。
+   取ってきたファイルが動くこと（`statusline-quest v1.0.0` のように版が出ること）を確かめてから置きます。途中でエラーが出たときは何も置かれず、前に入れていた版もそのまま残るので、もう一度流せます。取ってくるファイルは次のどれかです。
+
+   | OS・CPU | ファイル名 |
+   |---|---|
+   | Linux x86-64 | `statusline-quest-linux-amd64` |
+   | Linux ARM64 | `statusline-quest-linux-arm64` |
+   | macOS Apple シリコン（M1 以降） | `statusline-quest-darwin-arm64` |
+   | macOS Intel | `statusline-quest-darwin-amd64` |
+
+   版を固定して入れたいときは、`releases/latest/download` を `releases/download/v1.0.0` のように書き換えます。
+
+   macOS 用は、作れることまでしか確かめていません。動かないときは issue で知らせてください。curl で取ったファイルには、macOS の「開発元を確認できない」という警告の印はふつう付きません【推定】。
+
+2. **ステータスラインの設定を足します。** 書き換える前に、settings.json の控えを取っておくと、書き損じても戻せます（`cp ~/.claude/settings.json ~/.claude/settings.json.bak-$(date +%Y%m%d-%H%M)`）。次に、端末がオクタントを描けるかを試します。次の行で、ドットの四角が並べば描けています。
 
    ```sh
    printf '\U0001CD00\U0001CD01\U0001CD02\U0001CD03\n'
    ```
+
+   `\U0001CD00` という文字がそのまま出た場合は、使っているシェルの printf が対応していないので、zsh か bash 4.2 以上で試してください（macOS の標準の bash 3.2 は対応していません【推定】）。
 
    四角（豆腐）や `?` が出たら、手元のフォントにオクタントが無いのがよくある原因です。macOS の iTerm2 なら、オクタントを持つフォント Cascadia Mono を入れると描けるようになります（iTerm2 3.7.10 と Cascadia Mono 2407.24 で確かめました。古い版を入れてある場合は更新してください）。Homebrew を使っている場合は次の 1 行で入ります。使っていない場合は、[Cascadia Code の配布ページ](https://github.com/microsoft/cascadia-code/releases)から zip を取り、中の `CascadiaMono.ttf` を開いて入れてください。
 
@@ -74,23 +120,22 @@ https://github.com/WhiteAnthrax/statusline-quest を README に沿って入れ�
 
    次に iTerm2 を開き直します。iTerm2 を終了すると、中で動いている Claude Code の会話も止まるので、区切りのよいところで行ってください（あとで `claude --continue` か `claude --resume` で再開できます）。⌘Q で終了して開き直したら、上の `printf` をもう一度試します。iTerm2 の設定は変えなくてかまいません。今のフォントに無い字は、入っているほかのフォントで自動的に補われます。
 
-   フォントを足しても描けないときは、この README の以降の例（手順 2 の `statusLine`、手順 3 の後の完成形、手順 4 の確認コマンド）のすべてから `HERO_MODE=octant ` を外してください（草原が 8 行になります）。
+   フォントを足しても描けないときは、この README の以降の例（手順 2 の `statusLine`、手順 3 の最後の完成形、手順 4 の確認コマンド）のすべてから `HERO_MODE=octant ` を外してください（草原が 8 行になります）。
 
-   `~/.claude/settings.json` の最上位に、ステータスラインの設定を足します（前後のキーとの間にカンマが要ります。完成形は手順 3 の後の例を見てください）。
+   `~/.claude/settings.json` の最上位に、次を足します。すでに `statusLine` がある場合は、2 つ目を足さずに中身を書き換えます。前後のキーとの間にカンマが要ります（完成形は手順 3 の最後にあります）。
 
    ```json
    "statusLine": {
      "type": "command",
-     "command": "HERO_MODE=octant python3 -I ~/.claude/statusline-quest.py",
+     "command": "HERO_MODE=octant ~/.claude/statusline-quest/bin/statusline-quest",
      "refreshInterval": 1
    }
    ```
 
-   - `statusLine` は 1 つしか置けません。すでにある場合は置き換わるので、元の設定を控えてから書き換えてください。
-   - `refreshInterval` は描き直す間隔（秒）です。1 秒ごとに Python を 1 回起こします（1 回 0.1 秒ほど）。
-   - `python3 -I` は、Python を周りの環境変数やフォルダの影響を受けない形で動かす指定です。
+   - `statusLine` は 1 つしか置けません。すでにある場合は、元の設定を控えてから書き換えてください。
+   - `refreshInterval` は描き直す間隔（秒）です。
 
-3. （任意）作業への反応を加えたい場合は、hook を足します。hook が無くても騎士は歩きます。
+3. **（任意）作業への反応を加えたい場合は、hook を足します。** hook が無くても騎士は歩きます。
 
    | hook のイベント | 騎士の反応 |
    |---|---|
@@ -101,49 +146,82 @@ https://github.com/WhiteAnthrax/statusline-quest を README に沿って入れ�
    | `Stop`（応答が終わった） | 「ひと区切り！ おつかれさま」と言って休む |
    | `StopFailure`（エラーで止まった） | 「うっ…エラーで止まってしまった」と言う |
 
-   `settings.json` の `hooks` に、次の 6 つを足します。すでに同じイベント名がある場合は、そのイベントの配列（`[` と `]` の間）に、下の `{"hooks": [...]}` の塊を 1 つ足してください（既存の塊は消さない）。
+   `settings.json` の `hooks` に、次の 6 つを足します。すでに `hooks` がある場合は、外側の `"hooks": {` は書かずに、その中に各イベントを足します。同じイベント名がある場合は、そのイベントの配列（`[` と `]` の間）に、下の `{"hooks": [...]}` の塊を 1 つ足してください（既存の塊は消さない）。`statusline-quest/bin/statusline-quest` を呼ぶ塊がすでにあるイベントには足しません（2 つあると、1 回の出来事が 2 回数えられます）。
 
    ```json
    "hooks": {
-     "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "python3 -I ~/.claude/statusline-quest.py hook", "async": true, "timeout": 5}]}],
-     "PostToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": "python3 -I ~/.claude/statusline-quest.py hook", "async": true, "timeout": 5}]}],
-     "PostToolUseFailure": [{"matcher": "*", "hooks": [{"type": "command", "command": "python3 -I ~/.claude/statusline-quest.py hook", "async": true, "timeout": 5}]}],
-     "Notification": [{"matcher": "permission_prompt", "hooks": [{"type": "command", "command": "python3 -I ~/.claude/statusline-quest.py hook", "async": true, "timeout": 5}]}],
-     "Stop": [{"hooks": [{"type": "command", "command": "python3 -I ~/.claude/statusline-quest.py hook", "async": true, "timeout": 5}]}],
-     "StopFailure": [{"hooks": [{"type": "command", "command": "python3 -I ~/.claude/statusline-quest.py hook", "async": true, "timeout": 5}]}]
+     "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}],
+     "PostToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}],
+     "PostToolUseFailure": [{"matcher": "*", "hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}],
+     "Notification": [{"matcher": "permission_prompt", "hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}],
+     "Stop": [{"hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}],
+     "StopFailure": [{"hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}]
    }
    ```
 
-   hook は何も出力しないので、会話には何も入りません。書き込むのは `~/.claude/statusline-quest/events/` の下の、セッションごとの小さな記録（イベントの種類・時刻・ツール名）だけです。依頼の文やコマンドの中身は記録しません。14 日より古い記録は自動で消えます。
+   hook は何も出力しないので、会話には何も入りません。書き込むのは `~/.claude/statusline-quest/events/` の下の、セッションごとの小さなイベントの記録（種類・時刻・ツール名）だけです。依頼の文やコマンドの中身は記録しません。14 日より古いイベントの記録は自動で消えます。
 
-   settings.json がまだ無い・空の場合の完成形は次のとおりです（hook は 2 つだけ書き、残りは同じ形で続けます）。
+   settings.json がまだ無い・空の場合の完成形は次のとおりです。
 
    ```json
    {
-     "statusLine": {"type": "command", "command": "HERO_MODE=octant python3 -I ~/.claude/statusline-quest.py", "refreshInterval": 1},
+     "statusLine": {"type": "command", "command": "HERO_MODE=octant ~/.claude/statusline-quest/bin/statusline-quest", "refreshInterval": 1},
      "hooks": {
-       "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "python3 -I ~/.claude/statusline-quest.py hook", "async": true, "timeout": 5}]}],
-       "Stop": [{"hooks": [{"type": "command", "command": "python3 -I ~/.claude/statusline-quest.py hook", "async": true, "timeout": 5}]}]
+       "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}],
+       "PostToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}],
+       "PostToolUseFailure": [{"matcher": "*", "hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}],
+       "Notification": [{"matcher": "permission_prompt", "hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}],
+       "Stop": [{"hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}],
+       "StopFailure": [{"hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}]
      }
    }
    ```
 
-   書いた後は `python3 -m json.tool ~/.claude/settings.json > /dev/null && echo OK` で、JSON として正しいかを確かめられます。
+   `jq` があれば、`jq empty ~/.claude/settings.json && echo OK` で JSON として正しいかを確かめられます。
 
-4. Claude Code を開き直してください。草原と情報の 2 行が出れば成功です。何も出ないときは、次で単体で動くかを試してください（草原の絵が出れば本体は動いています）。
+4. **Claude Code を開き直してください。** 草原と情報の 2 行が出れば成功です。何も出ないときは、次で単体で動くかを試してください（草原の絵が出れば実行ファイルは動いています）。
 
    ```sh
-   echo '{}' | COLUMNS=100 HERO_MODE=octant python3 -I ~/.claude/statusline-quest.py
+   echo '{}' | COLUMNS=100 HERO_MODE=octant ~/.claude/statusline-quest/bin/statusline-quest
    ```
 
-   よくある原因は、`python3` が無い、settings.json の JSON の誤り（カンマの過不足）、端末の幅が 46 桁より狭い、のどれかです。
+   何も出ないときによくある原因は、settings.json の JSON の誤り（カンマの過不足）です。作業しているフォルダの `.claude/settings.json` か `.claude/settings.local.json` に別の `statusLine` があると、そちらが優先される可能性もあります【推定】。情報の 2 行だけが出て草原が出ないときは、端末の幅が 46 桁より狭いのが原因です。
+
+### Claude Code に入れてもらうとき
+
+Claude Code がこのリポジトリを入れるときは、上の手順に加えて次を守ってください。
+
+- 先に `claude --version` で版を確かめ、2.1.352 より古ければ、一部の設定が効かない可能性があることを利用者に伝える。
+- 次に、settings.json に `statusline-quest.py` を含む呼び出しがあるかを見る。あれば Python 版が入っている。塊を足さずに、「[Python 版から移る場合](#python-版から移る場合)」に従って呼び出し先を置き換える。
+- settings.json を書き換える前に、同じフォルダに日時入りの控え（例 `settings.json.bak-statusline-quest-20261218-1530`）を取る。既にある控えは上書きしない。
+- 書き換える前に、変える内容（控えとの差分）を利用者に見せ、承認を得てから書く。整形（字下げ・キーの並び）は変えず、該当する部分だけを書き換える。
+- statusline-quest 以外の `statusLine` がすでにあるときは、置き換えてよいかを利用者に確かめてから書き換える。
+- 既存の hook は消さない。同じイベントがあれば、その配列に塊を足す。`statusline-quest/bin/statusline-quest`（Go から入れた場合はその場所）を呼ぶ塊がすでにあれば足さない。
+- 置き換え・追加の後に、6 つのイベントがそろっていることを確かめ、欠けていれば足す。
+- 手順 1 でハッシュが合わなかったら、そこで止めて利用者に知らせる。
+- 書き換えた後に、settings.json が JSON として正しいこと、控えとの差分が `statusLine` と hook の分だけであること、手順 4 の試しのコマンドで草原が出ることを確かめ、入った版（手順 1 の出力）を利用者に伝える。
+- オクタントが描けるかは利用者の画面でしか分からない。手順 2 の試し表示のコマンドを利用者に示し、答えを待ってから `statusLine` を書く。描けなければ手順 2 のフォントの足し方を示し、それでも描けなければ `HERO_MODE=octant` を外す。
+
+### Go から入れる場合
+
+Go 1.22 以降があれば、ソースから作って入れることもできます。
+
+```sh
+go install github.com/WhiteAnthrax/statusline-quest@latest
+```
+
+実行ファイルは `$(go env GOPATH)/bin/statusline-quest`（多くは `~/go/bin/statusline-quest`）にできます。この README の `~/.claude/statusline-quest/bin/statusline-quest` をすべて、その場所に読み替えてください。settings.json には `$(go env GOPATH)` のままではなく、実際のパスを書きます。更新は `go install` を流し直します。
+
+### Python 版から移る場合
+
+以前の版は Python の 1 ファイル（`~/.claude/statusline-quest.py`）でした。冒険の記録の場所（`~/.claude/statusline-quest/`）も形も同じなので、レベル・図鑑などはそのまま引き継がれます。手順 1 で実行ファイルを置き、settings.json で `statusline-quest.py` を呼んでいるところ（`python3 -I ~/.claude/statusline-quest.py` など。ステータスラインと hook のすべて）を `~/.claude/statusline-quest/bin/statusline-quest` に置き換えます。後ろの `hook` はそのまま残します。Python 版に無かったイベントがあれば、手順 3 のとおり足します。動くのを確かめたら、古い `~/.claude/statusline-quest.py` は消してかまいません。
 
 ## 冒険の書
 
 図鑑・称号・仲間・持ち物を一覧で見られます。
 
 ```sh
-python3 -I ~/.claude/statusline-quest.py book
+~/.claude/statusline-quest/bin/statusline-quest book
 ```
 
 ## 設定
@@ -154,15 +232,14 @@ python3 -I ~/.claude/statusline-quest.py book
 | `STATUSLINE_NO_HERO=1` | 草原を出さず、情報の 2 行だけにする |
 | `HERO_STATE_DIR=<フォルダ>` | 記録の保存先を替える |
 
-環境変数は、`HERO_MODE=octant python3 …` のように `command` の先頭に付けます。`HERO_STATE_DIR` を使うときは、ステータスライン・6 つの hook・`book` のすべてに同じ値を付けてください。付け忘れたものは既定の場所に記録を書くので、記録が分かれます。
+環境変数は、`HERO_MODE=octant ~/.claude/…` のように `command` の先頭に付けます。`HERO_STATE_DIR` を使うときは、ステータスライン・6 つの hook・`book` のすべてに同じ値を付けてください。付け忘れたものは既定の場所に書くので、冒険の記録が 2 か所に分かれます。
 
 ## 更新と消し方
 
-- **更新**: 入れ方の手順 1 をもう一度流します。記録はそのまま引き継がれます。
-- **消し方**: 次の 3 つを消します。
-  1. `settings.json` の `statusLine` と、足した 6 つの hook（控えておいた元の `statusLine` があれば戻す）
-  2. 本体 `~/.claude/statusline-quest.py`
-  3. 記録のフォルダ `~/.claude/statusline-quest/`（`HERO_STATE_DIR` で替えた場合はそのフォルダ）
+- **更新**: 入れ方の手順 1 をもう一度流します（Go から入れた場合は `go install` を流し直します）。記録はそのまま引き継がれます。今の版は `~/.claude/statusline-quest/bin/statusline-quest version` で分かります。
+- **消し方**: 次の 2 つを消します。
+  1. `settings.json` の `statusLine` と、足した 6 つの hook。元の `statusLine` を控えていれば、その部分だけを戻します（控えのファイルごと戻すと、入れた後に加えた設定まで消えます）
+  2. フォルダ `~/.claude/statusline-quest/`（実行ファイルと冒険の記録が入っています。`HERO_STATE_DIR` で記録の場所を替えた場合は、そのフォルダも。Go から入れた場合は `$(go env GOPATH)/bin/statusline-quest` も）
 
 ## 遊びの仕組みのヒント
 
@@ -184,6 +261,10 @@ MIT（[LICENSE](LICENSE)）。ドット絵と台詞はすべてこのリポジ�
 A pixel-art knight goes on an adventure in your [Claude Code](https://github.com/anthropics/claude-code) status line. He walks and fights while Claude is working, and sleeps by a campfire when it is idle (idle = the session transcript has not changed for 45 seconds; no hooks needed).
 
 **Note: all in-game text (speech bubbles, the adventure log) is in Japanese.**
+
+### Quickest install
+
+Asking Claude Code is the easiest way; the prompt to paste is in [Ask Claude Code](#ask-claude-code). You are letting Claude act on instructions from a README you did not write, so ask it to show you the changes to `settings.json` before it writes them.
 
 ### Layout
 
@@ -212,19 +293,24 @@ Progress is saved to `~/.claude/statusline-quest/state.json`. Nothing is sent an
 
 ### Requirements
 
-- Claude Code (tested on 2.1.352)
-- Python 3, standard library only (tested on 3.11, 3.13 and 3.14; also works with 3.9.6, the one that comes with the macOS Command Line Tools; if `python3 --version` asks you to install them, do that first)
-- A terminal with at least 256 colors. Tested on Linux and macOS (iTerm2); WSL is untested. Windows is not supported (it uses `fcntl` for file locking).
+- Claude Code (tested on 2.1.352; older versions may not support every setting — not verified)
+- Linux (x86-64, ARM64) or macOS (Apple silicon, Intel). This Go version has been run only on Linux x86-64; the ARM64 Linux and macOS builds are built but not yet run (display in iTerm2 on macOS was verified with the earlier Python version, which produces the same output). Windows is not supported (WSL is untested).
+- A terminal with at least 256 colors. Tested on Linux and macOS (iTerm2).
 - For `HERO_MODE=octant` (recommended), a terminal or font that renders Unicode 16 octants (U+1CD00–). Verified on Konsole 26.12. iTerm2 on macOS works after adding one font (verified on iTerm2 3.7.10; see step 2 of Install). The macOS Terminal app is untested.
+- For installing: `curl`, and `sha256sum` (Linux) or `shasum` (macOS) to verify the checksum.
+
+It is a single executable written in Go; no Python or other runtime is needed. It starts once per second and uses about 3–4 ms of CPU time per run (measured on Linux x86-64).
 
 ### Install
 
-#### Easiest: ask Claude Code
+Both the executable and your progress live under `~/.claude/statusline-quest/`. If you use the earlier Python version (`~/.claude/statusline-quest.py`), read [Moving from the Python version](#moving-from-the-python-version) first.
+
+#### Ask Claude Code
 
 Paste the following into Claude Code and it will do the work of steps 1–3 below for you. The error-prone part of a manual install is merging into an existing `settings.json` (appending to existing hook arrays, getting the commas right, backing up your old `statusLine`), and Claude Code can handle that too.
 
 ```text
-Install https://github.com/WhiteAnthrax/statusline-quest following its README. Fetch https://raw.githubusercontent.com/WhiteAnthrax/statusline-quest/main/README.md with curl and read it verbatim; use its JSON as is instead of retyping it. Read the script before running it. Back up ~/.claude/settings.json before changing it, and keep my existing hooks. Also add the optional hooks. I will check on screen whether octants render, so tell me the test command and do not write statusLine until I answer. If octants don't render, show me how to add a font as in step 2 of the README. If they still don't render after that, drop HERO_MODE=octant.
+Install https://github.com/WhiteAnthrax/statusline-quest following its README. Fetch https://raw.githubusercontent.com/WhiteAnthrax/statusline-quest/main/README.md with curl and read it verbatim; use its JSON as is instead of retyping it. Verify the executable against SHA256SUMS as in step 1 of the README before installing it. Back up ~/.claude/settings.json before changing it, and keep my existing hooks. Also add the optional hooks. I will check on screen whether octants render, so tell me the test command and do not write statusLine until I answer. If octants don't render, show me how to add a font as in step 2 of the README. If they still don't render after that, drop HERO_MODE=octant.
 ```
 
 - If you don't want the hooks, delete "Also add the optional hooks." before pasting.
@@ -233,13 +319,50 @@ Install https://github.com/WhiteAnthrax/statusline-quest following its README. F
 
 #### Manual install
 
-1. Download the script (a single Python file you can read before using):
+1. **Place the executable.** Paste this into a bash or zsh terminal. It downloads the file for your OS and CPU from the [latest release](https://github.com/WhiteAnthrax/statusline-quest/releases/latest), checks it against the `SHA256SUMS` file published with it, and only then installs it as `~/.claude/statusline-quest/bin/statusline-quest`. The checksum only catches files damaged in transit; it cannot detect a replaced release.
 
    ```sh
-   curl -fsSL -o ~/.claude/statusline-quest.py https://raw.githubusercontent.com/WhiteAnthrax/statusline-quest/main/statusline-quest.py
+   (
+     set -e
+     os=$(uname -s | tr '[:upper:]' '[:lower:]')
+     case "$(uname -m)" in
+       x86_64|amd64) arch=amd64 ;;
+       arm64|aarch64) arch=arm64 ;;
+       *) echo "No executable for this CPU: $(uname -m)" >&2; exit 1 ;;
+     esac
+     f=statusline-quest-$os-$arch
+     url=https://github.com/WhiteAnthrax/statusline-quest/releases/latest/download
+     dir=~/.claude/statusline-quest/bin
+     mkdir -p "$dir"
+     tmp=$(mktemp -d "$dir/.download.XXXXXX")
+     trap 'rm -rf "$tmp"' EXIT
+     curl -fsSL -o "$tmp/$f" "$url/$f"
+     curl -fsSL -o "$tmp/SHA256SUMS" "$url/SHA256SUMS"
+     cd "$tmp"
+     grep " $f\$" SHA256SUMS > want || { echo "SHA256SUMS has no entry for $f" >&2; exit 1; }
+     if command -v sha256sum > /dev/null; then sha256sum -c want; else shasum -a 256 -c want; fi
+     chmod +x "$f"
+     "./$f" version
+     mv "$f" "$dir/statusline-quest"
+   )
    ```
 
-2. Check that your terminal renders octants: `printf '\U0001CD00\U0001CD01\U0001CD02\U0001CD03\n'` should print dot patterns. If you see boxes or `?`, the usual cause is that none of your fonts has octant glyphs. On macOS with iTerm2, install Cascadia Mono, which includes them (verified on iTerm2 3.7.10 with Cascadia Mono 2407.24; update it if you have an older version). With Homebrew, run the line below; otherwise download the zip from the [Cascadia Code releases](https://github.com/microsoft/cascadia-code/releases) and open `CascadiaMono.ttf` to install it.
+   It installs the file only after it runs and prints a version such as `statusline-quest v1.0.0`; on any error nothing is installed and a previously installed version stays in place. The file it fetches is one of:
+
+   | OS / CPU | File |
+   |---|---|
+   | Linux x86-64 | `statusline-quest-linux-amd64` |
+   | Linux ARM64 | `statusline-quest-linux-arm64` |
+   | macOS Apple silicon (M1 or later) | `statusline-quest-darwin-arm64` |
+   | macOS Intel | `statusline-quest-darwin-amd64` |
+
+   To pin a version, replace `releases/latest/download` with, for example, `releases/download/v1.0.0`.
+
+   The macOS builds are built but not yet tested on a Mac; please open an issue if they do not run. Files downloaded with curl normally do not get macOS's "unverified developer" flag (not verified).
+
+2. **Add the status line.** Back up `settings.json` first so you can recover from a typo (`cp ~/.claude/settings.json ~/.claude/settings.json.bak-$(date +%Y%m%d-%H%M)`). Then check that your terminal renders octants: `printf '\U0001CD00\U0001CD01\U0001CD02\U0001CD03\n'` should print dot patterns. If the text `\U0001CD00` itself is printed, your shell's printf does not support it; try zsh or bash 4.2+ (macOS's bundled bash 3.2 does not — not verified).
+
+   If you see boxes or `?`, the usual cause is that none of your fonts has octant glyphs. On macOS with iTerm2, install Cascadia Mono, which includes them (verified on iTerm2 3.7.10 with Cascadia Mono 2407.24; update it if you have an older version). With Homebrew, run the line below; otherwise download the zip from the [Cascadia Code releases](https://github.com/microsoft/cascadia-code/releases) and open `CascadiaMono.ttf` to install it.
 
    ```sh
    brew install --cask font-cascadia-mono
@@ -247,22 +370,21 @@ Install https://github.com/WhiteAnthrax/statusline-quest following its README. F
 
    Next, restart iTerm2. Quitting it also stops any Claude Code session running inside, so do this at a good stopping point (resume later with `claude --continue` or `claude --resume`). Quit with ⌘Q, reopen it and run the `printf` line again. No iTerm2 settings need to change: missing characters are filled in from other installed fonts automatically.
 
-   If octants still do not render, drop `HERO_MODE=octant ` from every command below (the `statusLine` in this step and the test command in step 4); the field becomes 8 rows tall.
+   If octants still do not render, drop `HERO_MODE=octant ` from every example below (the `statusLine` in this step, the complete example at the end of step 3 and the test command in step 4); the field becomes 8 rows tall.
 
-   Add this to the top level of `~/.claude/settings.json` (mind the commas between keys):
+   Add this to the top level of `~/.claude/settings.json`. If a `statusLine` already exists, edit it instead of adding a second one. Mind the commas between keys (a complete example is at the end of step 3):
 
    ```json
    "statusLine": {
      "type": "command",
-     "command": "HERO_MODE=octant python3 -I ~/.claude/statusline-quest.py",
+     "command": "HERO_MODE=octant ~/.claude/statusline-quest/bin/statusline-quest",
      "refreshInterval": 1
    }
    ```
 
-   - Only one `statusLine` is allowed, so an existing one will be replaced. Back it up first.
-   - `refreshInterval` is in seconds; each refresh starts Python once (about 0.1 s). `-I` runs Python isolated from environment variables and the current folder.
+   Only one `statusLine` is allowed. If you already have one, back it up first.
 
-3. (Optional) To make the knight react to your session, add the six hooks shown in [step 3 of the Japanese section](#入れ方) (the JSON block is language-neutral). If an event already exists in your `hooks`, append one `{"hooks": [...]}` element to its array instead of replacing it.
+3. **(Optional) Add the hooks** to make the knight react to your session. Add the six hooks from the complete example below to `hooks` in `settings.json`. If `hooks` already exists, add each event inside it (do not write a second `"hooks": {`). If an event already exists, append one `{"hooks": [...]}` element to its array instead of replacing it. Skip events that already have an element calling `statusline-quest/bin/statusline-quest` (two would count every event twice).
 
    | Hook event | Reaction |
    |---|---|
@@ -273,16 +395,61 @@ Install https://github.com/WhiteAnthrax/statusline-quest following its README. F
    | `Stop` | Says "good work" and takes a break |
    | `StopFailure` | Says it stopped on an error |
 
-   The hooks print nothing, so nothing is added to the conversation. They only write a small per-session record (event type, time, tool name) under `~/.claude/statusline-quest/events/`. Prompts and command contents are never recorded. Records older than 14 days are deleted automatically.
+   The hooks print nothing, so nothing is added to the conversation. They only write a small per-session event record (type, time, tool name) under `~/.claude/statusline-quest/events/`. Prompts and command contents are never recorded. Event records older than 14 days are deleted automatically.
 
-4. Restart Claude Code. You should see the field and the two info lines. If nothing appears, test the script alone with `echo '{}' | COLUMNS=100 HERO_MODE=octant python3 -I ~/.claude/statusline-quest.py`, then check that `python3` exists, that `settings.json` is valid JSON (`python3 -m json.tool ~/.claude/settings.json`), and that the terminal is at least 46 columns wide.
+   Complete example for an empty or missing `settings.json`:
+
+   ```json
+   {
+     "statusLine": {"type": "command", "command": "HERO_MODE=octant ~/.claude/statusline-quest/bin/statusline-quest", "refreshInterval": 1},
+     "hooks": {
+       "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}],
+       "PostToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}],
+       "PostToolUseFailure": [{"matcher": "*", "hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}],
+       "Notification": [{"matcher": "permission_prompt", "hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}],
+       "Stop": [{"hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}],
+       "StopFailure": [{"hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}]
+     }
+   }
+   ```
+
+4. **Restart Claude Code.** You should see the field and the two info lines. If nothing appears, test the executable alone with `echo '{}' | COLUMNS=100 HERO_MODE=octant ~/.claude/statusline-quest/bin/statusline-quest`, then check that `settings.json` is valid JSON (`jq empty ~/.claude/settings.json` if you have jq). A different `statusLine` in the project's `.claude/settings.json` or `.claude/settings.local.json` may also take precedence (not verified). If only the two info lines appear, the terminal is narrower than 46 columns.
+
+#### When Claude Code installs it
+
+When Claude Code installs this repository, follow the steps above and also:
+
+- Check `claude --version` first; if it is older than 2.1.352, tell the user some settings may not work.
+- Next, check whether `settings.json` calls `statusline-quest.py`; if so, the Python version is installed. Do not append; replace the commands as described in [Moving from the Python version](#moving-from-the-python-version).
+- Before editing `settings.json`, back it up in the same folder with a timestamp (for example `settings.json.bak-statusline-quest-20261218-1530`). Never overwrite an existing backup.
+- Before writing, show the user the change (the diff against the backup) and get approval. Keep the existing formatting (indentation, key order) and change only the relevant parts.
+- If a `statusLine` other than statusline-quest already exists, ask the user before replacing it.
+- Never remove existing hooks. If an event already exists, append to its array. Skip events that already call `statusline-quest/bin/statusline-quest` (or your Go install path).
+- After replacing or adding, confirm all six events are present and add any that are missing.
+- If the checksum in step 1 does not match, stop and tell the user.
+- After editing, confirm that `settings.json` is valid JSON, that the diff against the backup contains only the `statusLine` and hooks, and that the test command in step 4 draws the field. Tell the user the installed version (the output of step 1).
+- Only the user can see whether octants render. Show the user the test command from step 2 and wait for the answer before writing `statusLine`. If octants do not render, show the font instructions from step 2; if they still do not render, drop `HERO_MODE=octant`.
+
+#### Install with Go
+
+With Go 1.22 or later you can build it from source:
+
+```sh
+go install github.com/WhiteAnthrax/statusline-quest@latest
+```
+
+The executable goes to `$(go env GOPATH)/bin/statusline-quest` (usually `~/go/bin/statusline-quest`). Use that path everywhere this README says `~/.claude/statusline-quest/bin/statusline-quest`. Write the expanded path in `settings.json` (it does not expand `$(go env GOPATH)`). To update, run `go install` again.
+
+#### Moving from the Python version
+
+Earlier versions were a single Python file (`~/.claude/statusline-quest.py`). Progress is kept in the same place (`~/.claude/statusline-quest/`) and format, so your level and collection carry over. Place the executable with step 1, replace every call to `statusline-quest.py` in `settings.json` (such as `python3 -I ~/.claude/statusline-quest.py`, in the status line and all hooks) with `~/.claude/statusline-quest/bin/statusline-quest`, keeping the trailing `hook`. Add any of the six events the Python setup lacked, as in step 3. Once it works, you can delete the old `~/.claude/statusline-quest.py`.
 
 ### Adventure log
 
 Shows your bestiary, titles, companions and items:
 
 ```sh
-python3 -I ~/.claude/statusline-quest.py book
+~/.claude/statusline-quest/bin/statusline-quest book
 ```
 
 ### Options
@@ -293,17 +460,16 @@ python3 -I ~/.claude/statusline-quest.py book
 | `STATUSLINE_NO_HERO=1` | Hide the field and show only the two info lines |
 | `HERO_STATE_DIR=<dir>` | Change where progress is saved |
 
-Put variables in front of the command, like `HERO_MODE=octant python3 …`. If you use `HERO_STATE_DIR`, set the same value on the status line, all six hooks and `book`; otherwise records end up split between two places.
+Put variables in front of the command, like `HERO_MODE=octant ~/.claude/…`. If you use `HERO_STATE_DIR`, set the same value on the status line, all six hooks and `book`; otherwise records end up split between two places.
 
 ### Update and uninstall
 
-- **Update**: run step 1 again. Your progress is kept.
-- **Uninstall**: remove the `statusLine` (restore your backup if you had one) and the six hooks from `settings.json`, delete `~/.claude/statusline-quest.py`, and delete the `~/.claude/statusline-quest/` folder (or your `HERO_STATE_DIR`).
+- **Update**: run step 1 again (or `go install` again if you installed with Go). Your progress is kept. `~/.claude/statusline-quest/bin/statusline-quest version` shows the installed version.
+- **Uninstall**: remove the `statusLine` and the six hooks from `settings.json` (if you backed up an earlier `statusLine`, restore just that part, not the whole backup file), then delete the `~/.claude/statusline-quest/` folder (it holds both the executable and your progress; also delete your `HERO_STATE_DIR` if you set one, and `$(go env GOPATH)/bin/statusline-quest` if you installed with Go).
 
 ### Hints (spoilers)
 
 Villagers in the village also share these as rumors.
-
 
 - The white slime is very tough.
 - The puppy warms up to you if you meet it many times.
