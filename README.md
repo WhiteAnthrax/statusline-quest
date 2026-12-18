@@ -26,6 +26,8 @@
 - **集める**: 図鑑（敵・魚・掘り出し物の 31 種）、称号 29 種、仲間（こいぬ・ねこ・ぷるぷる＝スライム。出来事で何度も会うと仲間になり、仲間になった全員が騎士の後ろに並んでついてくる。ぷるぷるは色ごとに性質が違う）、毎日変わるクエスト
 - **景色が変わる**: 昼・夕方・夜（ほたる）、冬は雪、4 月は桜
 
+Claude Code を複数の窓で同時に使っても、冒険は 1 つです。どの窓にも同じ騎士と同じ出来事が出て、進む速さは窓の数で変わりません（作業への反応とバグの魔物は窓ごと、経験値は窓ごとの作業量の合計）。
+
 吹き出しの台詞と冒険の書（図鑑などを一覧で見るコマンド。下の節）は日本語です。記録は `~/.claude/statusline-quest/state.json` に保存します。外部には何も送りません。
 
 ## 必要なもの
@@ -177,6 +179,8 @@ That is 6 rows with `HERO_MODE=octant` and 10 rows by default. The field is hidd
 - **Progression**: experience (from changed lines and Claude's thinking time) raises your level and changes the armor color. Save gold to buy stronger swords from the merchant.
 - **Collections**: a collection of 31 entries (enemies, fish and finds), 29 titles, companions (puppy, cat, slime; meet one often enough and it joins you, and every companion follows behind the knight; each slime color has its own trait) and a daily quest.
 - **Scenery**: day, evening and night (with fireflies), snow in winter, cherry blossoms in April.
+
+If you run Claude Code in several terminals, they all share one adventure: every window shows the same knight and the same events, and extra windows do not speed it up (session reactions and the Bug Monster are per window; experience adds up across windows).
 
 Progress is saved to `~/.claude/statusline-quest/state.json`. Nothing is sent anywhere.
 
