@@ -40,6 +40,20 @@ Claude Code を複数の窓で同時に使っても、冒険は 1 つです。�
 
 ## 入れ方
 
+### Claude Code に頼むのがいちばん手軽
+
+Claude Code に次の文を貼ると、下の「手で入れる」の手順 1〜3 の作業を代わりに進めてくれます。手で入れるときに間違えやすいのは、settings.json にすでにある設定との合成（既存の hook の配列への追記、カンマの過不足、元の `statusLine` の控え）です。ここも任せられます。
+
+```text
+https://github.com/WhiteAnthrax/statusline-quest を README に沿って入れて。README は https://raw.githubusercontent.com/WhiteAnthrax/statusline-quest/main/README.md を curl で取得して原文で読み、JSON は書き写さずにそのまま使って。本体は実行する前に中身を確かめて。~/.claude/settings.json は書き換える前に控えを取り、既存の hook は消さないで。作業への反応（hook）も入れて。オクタントが描けるかは私が画面で確かめるので、試し表示のコマンドを教えて、私が答えるまで statusLine は書かないで。描けなければ README の手順 2 のフォントの足し方を示して。フォントを足しても描けなければ HERO_MODE=octant を外して。
+```
+
+- hook が要らなければ、「作業への反応（hook）も入れて。」を消してから貼ってください。
+- オクタントが描けるかどうかは、画面を見ている人にしか判断できません。そのため、答えを待つように頼んでいます。
+- 開き直しは自分で行います。iTerm2（フォントを足したとき）と Claude Code（手順 4）は、Claude Code からは開き直せません。iTerm2 を開き直すと会話が止まります。元のフォルダに移ってから `claude --continue` で戻れば続けてもらえます（違う会話が開いたら `claude --resume` で選びます）。
+
+### 手で入れる
+
 1. 本体を置きます。1 ファイルの Python なので、使う前に開いて中身を確かめられます。
 
    ```sh
@@ -204,6 +218,20 @@ Progress is saved to `~/.claude/statusline-quest/state.json`. Nothing is sent an
 - For `HERO_MODE=octant` (recommended), a terminal or font that renders Unicode 16 octants (U+1CD00–). Verified on Konsole 26.12. iTerm2 on macOS works after adding one font (verified on iTerm2 3.7.10; see step 2 of Install). The macOS Terminal app is untested.
 
 ### Install
+
+#### Easiest: ask Claude Code
+
+Paste the following into Claude Code and it will do the work of steps 1–3 below for you. The error-prone part of a manual install is merging into an existing `settings.json` (appending to existing hook arrays, getting the commas right, backing up your old `statusLine`), and Claude Code can handle that too.
+
+```text
+Install https://github.com/WhiteAnthrax/statusline-quest following its README. Fetch https://raw.githubusercontent.com/WhiteAnthrax/statusline-quest/main/README.md with curl and read it verbatim; use its JSON as is instead of retyping it. Read the script before running it. Back up ~/.claude/settings.json before changing it, and keep my existing hooks. Also add the optional hooks. I will check on screen whether octants render, so tell me the test command and do not write statusLine until I answer. If octants don't render, show me how to add a font as in step 2 of the README. If they still don't render after that, drop HERO_MODE=octant.
+```
+
+- If you don't want the hooks, delete "Also add the optional hooks." before pasting.
+- Only the person looking at the screen can tell whether octants render, so the prompt asks Claude Code to wait for your answer.
+- You do the restarts yourself: Claude Code cannot restart iTerm2 (after adding a font) or itself (step 4). Restarting iTerm2 stops the session; go back to the same folder and run `claude --continue` and it will carry on (if a different session opens, pick the right one with `claude --resume`).
+
+#### Manual install
 
 1. Download the script (a single Python file you can read before using):
 
