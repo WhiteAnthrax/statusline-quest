@@ -38,7 +38,7 @@ Claude Code を複数の窓で同時に使っても、冒険は 1 つです。�
 ## 必要なもの
 
 - Claude Code。2.1.352 で確かめました（これより古い版では、一部の設定が効かない可能性があります【要確認】）
-- Linux（x86-64・ARM64）か macOS（Apple シリコン・Intel）。この Go 版を実際に動かして確かめたのは Linux x86-64 だけです。ARM64 の Linux と macOS 用は、作れることまで確かめ、実機では動かしていません（macOS の iTerm2 での表示は、同じ出力の旧 Python 版で確かめました）。Windows では動きません（WSL は未確認）
+- Linux（x86-64・ARM64）か macOS（Apple シリコン・Intel）。4 種類とも、GitHub Actions のそれぞれの環境で、起動・描画・hook・記録が動くことを自動テストしています。Claude Code に入れて使って確かめたのは Linux x86-64 だけです（macOS の iTerm2 での表示は、同じ出力の旧 Python 版で確かめました）。Windows では動きません（WSL は未確認）
 - 色を 256 色以上出せる端末。Linux と macOS（iTerm2）で確かめました
 - `HERO_MODE=octant`（推奨）を使う場合は、Unicode 16 の「オクタント」（U+1CD00〜）を描ける端末かフォント。Konsole 26.12 で描けることを確かめました。macOS の iTerm2 は、フォントを 1 つ足せば描けます（iTerm2 3.7.10 で確認。入れ方の手順 2）。macOS 標準の「ターミナル」は未確認です
 - 入れるときに `curl` と、ハッシュを確かめる `sha256sum`（Linux）か `shasum`（macOS）
@@ -102,7 +102,7 @@ https://github.com/WhiteAnthrax/statusline-quest を README に沿って入れ�
 
    版を固定して入れたいときは、`releases/latest/download` を `releases/download/v1.0.0` のように書き換えます。
 
-   macOS 用は、作れることまでしか確かめていません。動かないときは issue で知らせてください。curl で取ったファイルには、macOS の「開発元を確認できない」という警告の印はふつう付きません【推定】。
+   macOS 用は自動テストで動くことを確かめていますが、Mac の Claude Code に入れての確認はまだです。動かないときは issue で知らせてください。curl で取ったファイルには、macOS の「開発元を確認できない」という警告の印はふつう付きません【推定】。
 
 2. **ステータスラインの設定を足します。** 書き換える前に、settings.json の控えを取っておくと、書き損じても戻せます（`cp ~/.claude/settings.json ~/.claude/settings.json.bak-$(date +%Y%m%d-%H%M)`）。次に、端末がオクタントを描けるかを試します。次の行で、ドットの四角が並べば描けています。
 
@@ -294,7 +294,7 @@ Progress is saved to `~/.claude/statusline-quest/state.json`. Nothing is sent an
 ### Requirements
 
 - Claude Code (tested on 2.1.352; older versions may not support every setting — not verified)
-- Linux (x86-64, ARM64) or macOS (Apple silicon, Intel). This Go version has been run only on Linux x86-64; the ARM64 Linux and macOS builds are built but not yet run (display in iTerm2 on macOS was verified with the earlier Python version, which produces the same output). Windows is not supported (WSL is untested).
+- Linux (x86-64, ARM64) or macOS (Apple silicon, Intel). All four builds are tested automatically on their own platforms with GitHub Actions (startup, drawing, hooks and saved progress); actual use inside Claude Code has been verified only on Linux x86-64 (display in iTerm2 on macOS was verified with the earlier Python version, which produces the same output). Windows is not supported (WSL is untested).
 - A terminal with at least 256 colors. Tested on Linux and macOS (iTerm2).
 - For `HERO_MODE=octant` (recommended), a terminal or font that renders Unicode 16 octants (U+1CD00–). Verified on Konsole 26.12. iTerm2 on macOS works after adding one font (verified on iTerm2 3.7.10; see step 2 of Install). The macOS Terminal app is untested.
 - For installing: `curl`, and `sha256sum` (Linux) or `shasum` (macOS) to verify the checksum.
@@ -358,7 +358,7 @@ Install https://github.com/WhiteAnthrax/statusline-quest following its README. F
 
    To pin a version, replace `releases/latest/download` with, for example, `releases/download/v1.0.0`.
 
-   The macOS builds are built but not yet tested on a Mac; please open an issue if they do not run. Files downloaded with curl normally do not get macOS's "unverified developer" flag (not verified).
+   The macOS builds pass automated tests on macOS but have not yet been used inside Claude Code on a Mac; please open an issue if they do not run. Files downloaded with curl normally do not get macOS's "unverified developer" flag (not verified).
 
 2. **Add the status line.** Back up `settings.json` first so you can recover from a typo (`cp ~/.claude/settings.json ~/.claude/settings.json.bak-$(date +%Y%m%d-%H%M)`). Then check that your terminal renders octants: `printf '\U0001CD00\U0001CD01\U0001CD02\U0001CD03\n'` should print dot patterns. If the text `\U0001CD00` itself is printed, your shell's printf does not support it; try zsh or bash 4.2+ (macOS's bundled bash 3.2 does not — not verified).
 
