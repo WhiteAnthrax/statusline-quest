@@ -29,8 +29,8 @@ Claude Code に頼むのがいちばん手軽です。貼る文は「[Claude Cod
 - **作業に反応する**（hook を入れたときだけ）: 反応の一覧は「入れ方」の手順 3 の表にあります。出来事・経験値・ゴールド・図鑑は hook が無くても動きます
 - **冒険者の一生**: HP・MP・毒・怪我があり、HP が尽きるとその冒険者は永久に倒れる。次の代は別の職業・名前で旅を受けつぐ（くわしくは「[冒険者の一生](#冒険者の一生)」）
 - **育つ**: 経験値（変更した行数と、Claude が考えていた時間で増える）でレベルが上がる。ゴールドを貯めると、旅の商人からより強い剣を買える。「ほしのかけら」で剣を、「ひかるいし」で鎧を、村のかじ屋がきたえてくれる
-- **地方の主とバグの王**: 6 つの地方の終わりに主が待ち、勝つまで次へ進めない。最後はバグの王との決戦で、旅の途中の選び方によって結末が 3 通りに分かれる
-- **分かれ道**: ときどき二択が起きる。コマンドで選べ、返事をしなければ冒険者が自分で決める
+- **地方の主とバグの王**: 6 つの地方の終わりに主が待ち、勝つまで次へ進めない。最後はバグの王との決戦で、冒険者たちが旅の途中で選んだ道によって結末が 3 通りに分かれる
+- **分かれ道**: ときどき二択に出会い、冒険者が自分で決める。騎士や僧侶はなさけ深く、盗賊はちゃっかりしている
 - **集める**: 図鑑 49 種（敵・主・魚・掘り出し物）、称号 40 種、仲間（こいぬ・ねこ・ぷるぷる＝スライム）、毎日変わるクエスト。仲間は一緒に歩くほどきずなが深まり（Lv10 まで）、こいぬは一緒に攻撃し、ねこは物を拾い、ぷるぷるは盾になる
 - **景色が変わる**: 昼・夕方・夜（ほたる）、冬は雪、4 月は桜
 
@@ -236,10 +236,9 @@ go install github.com/WhiteAnthrax/statusline-quest@latest
 - **残るもの**: 図鑑・称号・石碑・仲間・旅の進み具合は、代替わりしても残ります（主に敗れたときは、30 分ほど手前から歩き直します）。
 - **目安**: 早回しの計算では、1 人の平均は作業 2〜5 時間ほど（作業量が多いほど長生き）、1 周は 41〜52 時間ほどです。
 
-分かれ道で選ぶ・次の代の職業を決めるには、次のコマンドを使います。Claude Code の中では、先頭に `!` を付けて打てます。
+ふだんは眺めているだけで進みます。次の代の職業を決めておきたいときだけ、次のコマンドを使います。
 
 ```sh
-~/.claude/statusline-quest/bin/statusline-quest choose 1      # または 2。返事を待つのは作業 5 分ほど
 ~/.claude/statusline-quest/bin/statusline-quest next 侍       # 次の代の職業（決めなければ、今と違う職業からランダム）
 ```
 
@@ -314,8 +313,8 @@ That is 6 rows with `HERO_MODE=octant` and 10 rows by default. The field is hidd
 - **Reacts to your session** (only with the hooks installed): see the table in step 3 of Install. Events, experience, gold and the collection work without hooks.
 - **One life per hero**: heroes have HP, MP, poison and injuries. When HP runs out that hero is gone for good, and an heir with a new name and one of six jobs (knight, mage, thief, priest, hunter, samurai) takes over with a third of the level and half the gold. The sword and items stay in a grave the heir may find. Collections, titles, companions and travel progress are kept.
 - **Progression**: experience (from changed lines and Claude's thinking time) raises the hero's level. Buy stronger swords from the merchant; the village smith uses star shards and shining stones to improve sword and armor.
-- **Guardians and the Bug King**: a guardian blocks the end of each region until defeated. The final battle with the Bug King has three endings that depend on your choices.
-- **Crossroads**: now and then a two-way choice appears. Answer with `statusline-quest choose 1|2`, or the hero decides. `statusline-quest next <job>` picks the next heir's job (騎士, 魔法使い, 盗賊, 僧侶, 狩人, 侍).
+- **Guardians and the Bug King**: a guardian blocks the end of each region until defeated. The final battle with the Bug King has three endings that depend on the choices your heroes made.
+- **Crossroads**: now and then the hero faces a two-way choice and decides alone, true to the job's temperament. Nothing needs your input; optionally, `statusline-quest next <job>` picks the next heir's job (騎士, 魔法使い, 盗賊, 僧侶, 狩人, 侍).
 - **Collections**: 49 entries (enemies, guardians, fish and finds), 40 titles and a daily quest. Companions (puppy, cat, slime) grow closer the longer they walk with you: the puppy joins attacks, the cat brings items, the slime shields you.
 - **Scenery**: day, evening and night (with fireflies), snow in winter, cherry blossoms in April.
 

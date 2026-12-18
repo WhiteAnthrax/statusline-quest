@@ -6,7 +6,7 @@
 //	hook（UserPromptSubmit / PostToolUse / PostToolUseFailure / Notification / Stop / StopFailure）に `statusline-quest hook`
 //	冒険の書: `statusline-quest book`
 //
-//	分かれ道で選ぶ: `statusline-quest choose 1|2`　次の代の職業を決める: `statusline-quest next <職業>`
+//	次の代の職業を決める: `statusline-quest next <職業>`
 //	版の表示: `statusline-quest version`
 //
 // 環境変数・記録（~/.claude/statusline-quest/ の state.json・events/）の形は旧 Python 版と同じで、そのまま引き継げる。
@@ -73,17 +73,12 @@ func run() (code int) {
 		writeOut(bookMain())
 		return 0
 	}
-	if len(args) >= 1 && (args[0] == "choose" || args[0] == "next") {
+	if len(args) >= 1 && args[0] == "next" {
 		arg := ""
 		if len(args) == 2 {
 			arg = args[1]
 		}
-		msg, ok := "", false
-		if args[0] == "choose" {
-			msg, ok = chooseMain(arg)
-		} else {
-			msg, ok = nextMain(arg)
-		}
+		msg, ok := nextMain(arg)
 		writeOut(msg + "\n")
 		if !ok {
 			return 2

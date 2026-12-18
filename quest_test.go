@@ -126,21 +126,30 @@ func TestGuardianGate(t *testing.T) {
 	}
 }
 
-// 選んだ道の結果が反映され、返事が無ければ冒険者が自分で選ぶ。
-func TestForkChoice(t *testing.T) {
+// 分かれ道では冒険者が自分で選び、その結果が同じ周期のうちに反映される。
+func TestForkIsDecidedByHero(t *testing.T) {
 	setupGame(t)
-	st, adv := newGame(0)
-	ensureHero(st, adv, I(0))
-	now := int64(1797622000)
-	n := cycleNo(now)
-	adv.Set("fork", dictOf("id", "bridge", "until", I64(n+FORK_WAIT), "pick", I(1)))
-	p, _ := play(st, adv, now)
-	if p.Kind != "forkend" || gi(adv, "gold") != 60 || gd(adv, "fork") != nil {
-		t.Errorf("選んだ結果が反映されない: %s %d", p.Kind, gi(adv, "gold"))
+	t.Setenv("HERO_EPISODE", "fork")
+	picked := map[int]bool{}
+	for i := int64(0); i < 40; i++ {
+		st, adv := newGame(0)
+		p, _ := play(st, adv, 1797622000+i*CYCLE)
+		fork := gd(gd(adv, "cyc"), "fork")
+		f, pick := forkOf(gs(fork, "id")), gi(fork, "pick")
+		if p.Kind != "fork" || f == nil || gi(adv, "lap_forks") != 1 {
+			t.Fatalf("分かれ道にならない: %s", p.Kind)
+		}
+		ch := f.A
+		if pick == 2 {
+			ch = f.B
+		}
+		if gi(adv, "gold") != ch.Gold || gi(adv, "karma") != ch.Karma {
+			t.Errorf("%s の %d の結果が反映されない", f.ID, pick)
+		}
+		picked[pick] = true
 	}
-	adv.Set("fork", dictOf("id", "slime", "until", I64(n+1), "pick", I(0)))
-	if p, _ = play(st, adv, now+CYCLE); p.Kind != "forkend" || gi(adv, "lap_forks") != 2 {
-		t.Error("返事が無いときに自分で選んでいない")
+	if !picked[1] || !picked[2] {
+		t.Error("いつも同じほうを選んでいる")
 	}
 }
 
@@ -149,7 +158,7 @@ func TestEndings(t *testing.T) {
 	for _, c := range []struct {
 		key                  string
 		forks, karma, allies int
-	}{{"slay", 20, 2, 2}, {"peace", 20, 14, 8}, {"bonds", 20, 8, 8}, {"slay", 3, 3, 3}} {
+	}{{"slay", 20, 2, 2}, {"peace", 20, 14, 8}, {"bonds", 20, 4, 8}, {"slay", 3, 3, 3}} {
 		_, adv := newGame(0)
 		adv.Set("lap_forks", I(c.forks))
 		adv.Set("karma", I(c.karma))

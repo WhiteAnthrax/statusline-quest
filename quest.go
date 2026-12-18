@@ -101,7 +101,6 @@ const (
 	INJURY_CYCLES  = 24 // 怪我が治るまでの周期（約 12 分の作業）
 	GRAVE_WAIT     = 15 // 代替わりから、先代の墓が見つかるようになるまでの周期
 	BLESSED        = 80 // 代替わりの後、先代の加護（受けるダメージが減る）が続く周期（約 40 分の作業）
-	FORK_WAIT      = 10 // 分かれ道で、あなたの返事を待つ周期（約 5 分の作業）
 	FORGE_MAX      = 10
 	GUARD_MAX      = 5
 	ANCESTORS_KEEP = 50
@@ -728,7 +727,6 @@ func stepBegin(st, adv *Dict, sid string, n, now int64) bool {
 	_, lapV := regionOf(journey(adv))
 	lap := toIndex(lapV)
 	forced, _ := envLookup("HERO_EPISODE")
-	fork := gd(adv, "fork")
 	guardianOn := gd(adv, "gate") != nil
 	if gate {
 		addInt(adv, "ready", 1)
@@ -744,31 +742,19 @@ func stepBegin(st, adv *Dict, sid string, n, now int64) bool {
 			p.Trait = "poison"
 		}
 		cyc.Set("cont", guardianOn)
-	case fork != nil && (gi(fork, "pick") > 0 || ge(I64(n), fork.Get("until"))):
-		if gi(fork, "pick") == 0 {
-			fork.Set("pick", I(heroPick(h, rng)))
-			fork.Set("self", true)
+	case !gate && (forced == "fork" || rng.Random() < 0.025):
+		i := rng.ChoiceIdx(len(FORKS))
+		if FORKS[i].ID == gs(adv, "last_fork") {
+			i = (i + 1) % len(FORKS)
 		}
-		p.Kind, p.Stop = "forkend", [2]int{12, 22}
-		cyc.Set("fork", fork.Copy())
-	case fork == nil && !gate && (forced == "fork" || rng.Random() < 0.025):
-		f := FORKS[rng.ChoiceIdx(len(FORKS))]
-		if last := gs(adv, "last_fork"); f.ID == last {
-			f = FORKS[(rng.ChoiceIdx(len(FORKS)-1)+1+forkIndex(last))%len(FORKS)]
-		}
-		adv.Set("fork", dictOf("id", f.ID, "until", I64(n+FORK_WAIT), "pick", I(0)))
-		adv.Set("last_fork", f.ID)
-		p.Kind, p.Stop = "fork", [2]int{12, 27}
-		cyc.Set("fork", gd(adv, "fork").Copy())
+		adv.Set("last_fork", FORKS[i].ID)
+		p.Kind, p.Stop = "fork", [2]int{12, 28}
+		cyc.Set("fork", dictOf("id", FORKS[i].ID, "pick", I(heroPick(h, rng))))
 	case gd(adv, "grave") != nil && (forced == "grave" || (gi(h, "cycles") > GRAVE_WAIT && rng.Random() < 0.12)):
 		p.Kind, p.Stop = "grave", [2]int{12, 24}
 	}
 	if gate && p.Kind != "guardian" && pre == "" && n%3 == 0 {
 		pre = "この先に " + GUARDIANS[region].Name + "の 気配が… 支度を しよう"
-	}
-	if fork != nil && p.Kind != "forkend" && pre == "" {
-		f := forkOf(gs(fork, "id"))
-		pre = "どうしよう… 1:" + f.A.Label + " / 2:" + f.B.Label
 	}
 	cyc.Set("kind", p.Kind)
 	cyc.Set("pre", pre)
@@ -793,16 +779,7 @@ func stepBegin(st, adv *Dict, sid string, n, now int64) bool {
 	return true
 }
 
-func forkIndex(id string) int {
-	for i, f := range FORKS {
-		if f.ID == id {
-			return i
-		}
-	}
-	return 0
-}
-
-// heroPick は、返事が無いときに冒険者が自分で選ぶ。職業の気質が出る。
+// heroPick は、分かれ道で冒険者がどちらを選ぶか。職業の気質が出る（1 はたいてい、なさけ深い道）。
 func heroPick(h *Dict, rng *PyRandom) int {
 	first := 0.5
 	switch gs(h, "job") {
@@ -886,7 +863,7 @@ func finishCycle(st, adv *Dict, p *Plan, res *Dict, n, now int64) bool {
 		if gs(h, "job") == "狩人" {
 			healHero(h, lv, 15, 0)
 		}
-	case "forkend":
+	case "fork":
 		if f := forkOf(gs(gd(c, "fork"), "id")); f != nil {
 			ch := f.A
 			if gi(gd(c, "fork"), "pick") == 2 {
@@ -903,7 +880,6 @@ func finishCycle(st, adv *Dict, p *Plan, res *Dict, n, now int64) bool {
 				addInt(adv, "lap_allies", 1)
 			}
 		}
-		adv.Set("fork", nil)
 		addInt(adv, "forks", 1)
 		addInt(adv, "lap_forks", 1)
 	case "grave":
@@ -999,9 +975,9 @@ func endStory(adv, h *Dict, now V) string {
 	key, text := "slay", "バグの王を うちたおした！ 大陸に 朝が 来る"
 	n := gi(adv, "lap_forks")
 	switch {
-	case n >= 8 && gi(adv, "karma")*100 >= n*45:
+	case n >= 8 && gi(adv, "karma")*100 >= n*32:
 		key, text = "peace", "剣を おさめ、王の手を とった。バグの王は はじめて 笑った"
-	case n >= 8 && gi(adv, "lap_allies")*100 >= n*30:
+	case n >= 8 && gi(adv, "lap_allies")*100 >= n*27:
 		key, text = "bonds", "助けた みんなの 力で、バグの王を 封印した！"
 	}
 	incKey(advD(adv, "endings"), key, I(1))
@@ -1105,33 +1081,6 @@ func recoverGrave(adv, g *Dict) string {
 }
 
 // ---------------------------------------------------------------- コマンド
-// chooseMain は `statusline-quest choose 1|2`。
-func chooseMain(arg string) (string, bool) {
-	if arg != "1" && arg != "2" {
-		return "使い方: statusline-quest choose 1|2", false
-	}
-	msg, ok := "いまは 分かれ道に いません。", false
-	saveAdv(NewDict(), func(adv *Dict) bool {
-		fork := gd(adv, "fork")
-		f := forkOf(gs(fork, "id"))
-		if f == nil {
-			return false
-		}
-		if gi(fork, "pick") > 0 {
-			msg = "もう 選んだあとです。"
-			return false
-		}
-		ch, pick := f.A, 1
-		if arg == "2" {
-			ch, pick = f.B, 2
-		}
-		fork.Set("pick", I(pick))
-		msg, ok = "「"+ch.Label+"」を 選びました。次の出来事で 結果が わかります。", true
-		return true
-	})
-	return msg, ok
-}
-
 // nextMain は `statusline-quest next <職業>`。次の代の職業を決めておく。
 func nextMain(arg string) (string, bool) {
 	names := []string{}

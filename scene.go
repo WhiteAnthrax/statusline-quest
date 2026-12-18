@@ -801,7 +801,7 @@ func scene(now int64, sid string, wcells int, working bool, warn string, st *Dic
 			tx = contact + 26
 		}
 	}
-	if (p.Kind == "fork" || p.Kind == "forkend") && 10 <= t && t < s1 {
+	if p.Kind == "fork" && 10 <= t && t < s1 {
 		tx = contact + 18
 	}
 	if bossBubble == "" {
@@ -919,7 +919,7 @@ func drawEpisode(f *Field, p *Plan, t int, hero Sprite, bubble string, contact, 
 	switch kind {
 	case "battle", "golden", "halloween", "dragon", "guardian":
 		return drawFight(f, p, t, hero, bubble, contact, far, adv, res)
-	case "fork", "forkend", "grave":
+	case "fork", "grave":
 		return drawQuest(f, p, t, hero, bubble, contact, far, adv)
 	case "fishing":
 		b := p.Bite

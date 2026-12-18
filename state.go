@@ -598,7 +598,7 @@ var advDefaults = []struct {
 	{"last_death", func() V { return nil }}, {"last_birth", func() V { return nil }},
 	{"forge", func() V { return I(0) }}, {"guard", func() V { return I(0) }},
 	{"bond", func() V { return NewDict() }}, {"gate", func() V { return nil }},
-	{"ready", func() V { return I(0) }}, {"fork", func() V { return nil }},
+	{"ready", func() V { return I(0) }},
 	{"last_fork", func() V { return "" }}, {"forks", func() V { return I(0) }},
 	{"karma", func() V { return I(0) }}, {"allies", func() V { return I(0) }},
 	{"lap_allies", func() V { return I(0) }}, {"lap_forks", func() V { return I(0) }},

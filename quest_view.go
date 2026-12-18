@@ -169,24 +169,21 @@ func drawQuest(f *Field, p *Plan, t int, hero Sprite, bubble string, contact, fa
 	if fk == nil {
 		return hero, bubble
 	}
-	if p.Kind == "fork" {
-		if t < 17 {
-			return hero, fk.Text
-		}
-		return hero, "1:" + fk.A.Label + " / 2:" + fk.B.Label + "（choose で えらべる）"
-	}
 	ch := fk.A
 	if gi(fork, "pick") == 2 {
 		ch = fk.B
 	}
-	if t < 16 {
-		who := ""
-		if truthy(fork.Get("self")) {
-			who = gs(gd(adv, "hero"), "name") + "は 決めた。"
-		}
-		return hero, who + "「" + ch.Label + "」！"
+	switch {
+	case t < 16:
+		bubble = fk.Text
+	case t < 20:
+		bubble = fk.A.Label + "か、" + fk.B.Label + "か…"
+	case t < 23:
+		bubble = gs(gd(adv, "hero"), "name") + "は 決めた。「" + ch.Label + "」！"
+	default:
+		bubble = ch.Result
 	}
-	return hero, ch.Result
+	return hero, bubble
 }
 
 // ---------------------------------------------------------------- 冒険の書
@@ -222,9 +219,6 @@ func questBook(adv *Dict, region int, C, G, D, R string) []string {
 		line += "（すぐ そこに いる。支度が できたら 挑む）"
 	}
 	out = append(out, line)
-	if f := forkOf(gs(gd(adv, "fork"), "id")); f != nil {
-		out = append(out, C+"分かれ道"+R+" "+f.Text, "  1: "+f.A.Label+"   2: "+f.B.Label+"   "+D+"statusline-quest choose 1|2 で えらべる"+R)
-	}
 	if n := gi(adv, "allies"); n > 0 {
 		out = append(out, "  助けた者たち: "+itoa(n)+" 人（主との戦いに かけつける）")
 	}
