@@ -68,6 +68,7 @@ type Field struct {
 	texts           []textItem
 	tscale          int
 	mask            [][]bool
+	sceneCols       map[byte]int
 }
 
 func NewField(wcells int, scroll int64) *Field {
@@ -126,6 +127,7 @@ func NewField(wcells int, scroll int64) *Field {
 	}
 	_, depth := snowAt(themeNow, themeRegion)
 	f.pileSnow(scroll, depth)
+	f.scenery(themeRegion, scroll, depth)
 	return f
 }
 
@@ -602,7 +604,9 @@ func scene(now int64, sid string, wcells int, working bool, warn string, st *Dic
 	tx := hx + 18
 	lv, lvLabel, hpal, lvup := levelView(st, nowV)
 	if !working {
-		f := NewField(wcells, 0)
+		// さっきまで歩いていた場所で休む
+		last, _ := intOf(or(gdGet(gd(adv, "cyc"), "n"), I(0)))
+		f := NewField(wcells, (last+1)*2*CYCLE)
 		seasonal(f, nowV)
 		for i, who := range party {
 			drawFollower(f, adv, who, false, 0, hx-16*(i+1))
@@ -667,6 +671,9 @@ func scene(now int64, sid string, wcells int, working bool, warn string, st *Dic
 		rt := REGIONS[region].Talk
 		talk = rt[mod64(n, int64(len(rt)))]
 	}
+	if p.Rtalk >= 0.25 && p.Rtalk < 0.38 {
+		talk = placeAt(region, n*2*CYCLE+int64(hx)).Talk
+	}
 	if s := snowTalk(nowV, region); s != "" && p.Rtalk > 0.85 {
 		talk = s
 	}
@@ -690,7 +697,8 @@ func scene(now int64, sid string, wcells int, working bool, warn string, st *Dic
 			walked = s0 + t - s1
 		}
 	}
-	f := NewField(wcells, (n*CYCLE+int64(walked))*2)
+	scroll := scrollAt(n, walked, p.Stop)
+	f := NewField(wcells, scroll)
 	seasonal(f, nowV)
 
 	hero := HERO_WALK[t%2]
@@ -733,7 +741,7 @@ func scene(now int64, sid string, wcells int, working bool, warn string, st *Dic
 	hasBossBubble := false
 	dd := sub(nowV, down)
 	if boss != nil || (le(I(0), dd) && lt(dd, I(BOSS_DOWN_SHOW))) {
-		f = NewField(wcells, (n*CYCLE)*2)
+		f = NewField(wcells, floorDiv64(n, 20)*20*2*CYCLE) // 戦っている間は景色を動かさない
 		seasonal(f, nowV)
 		hero, bubble = HERO_WALK[0], ""
 		hasBossBubble = true
@@ -822,7 +830,7 @@ func scene(now int64, sid string, wcells int, working bool, warn string, st *Dic
 	switch {
 	case eq(ev, "perm"):
 		// 許可待ち: 出来事をやめて、こちらを振り返って待つ
-		f = NewField(wcells, (n*CYCLE+int64(walked))*2)
+		f = NewField(wcells, scroll)
 		seasonal(f, nowV)
 		hero = flip(HERO_WALK[0])
 		bubble = "許可を待っています！"

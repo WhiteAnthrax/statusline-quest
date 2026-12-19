@@ -32,7 +32,7 @@ Claude Code に頼むのがいちばん手軽です。貼る文は「[Claude Cod
 - **地方の主とバグの王**: 6 つの地方の終わりに主が待ち、勝つまで次へ進めない。最後はバグの王との決戦で、冒険者たちが旅の途中で選んだ道によって結末が 3 通りに分かれる
 - **分かれ道**: ときどき二択に出会い、冒険者が自分で決める。騎士や僧侶はなさけ深く、盗賊はちゃっかりしている
 - **集める**: 図鑑 49 種（敵・主・魚・掘り出し物）、称号 40 種、仲間（こいぬ・ねこ・ぷるぷる＝スライム）、毎日変わるクエスト。仲間は一緒に歩くほどきずなが深まり（Lv10 まで）、こいぬは一緒に攻撃し、ねこは物を拾い、ぷるぷるは盾になる
-- **景色が変わる**: 昼・夕方・夜（ほたる）、4 月は桜。冬は雪が降り、1 時間ほどかけて少しずつ積もり、やむととけていく（ほのおの山道では積もらない）
+- **景色が変わる**: 地方ごとに 4 つの場所（風車の丘、きのこの谷、オアシス、かまくらの村、ようがんの川、城の見える丘など、全 24 か所）があり、10 分ほど歩くと次の場所へ移る。昼・夕方・夜（ほたる）、4 月は桜。冬は雪が降り、1 時間ほどかけて少しずつ積もり、やむととけていく（ほのおの山道では積もらない）
 
 Claude Code を複数の窓で同時に使っても、冒険は 1 つです。どの窓にも同じ騎士と同じ出来事が出て、進む速さは窓の数で変わりません（作業への反応とバグの魔物は窓ごと、経験値は窓ごとの作業量の合計）。
 
@@ -316,7 +316,7 @@ That is 6 rows with `HERO_MODE=octant` and 10 rows by default. The field is hidd
 - **Guardians and the Bug King**: a guardian blocks the end of each region until defeated. The final battle with the Bug King has three endings that depend on the choices your heroes made.
 - **Crossroads**: now and then the hero faces a two-way choice and decides alone, true to the job's temperament. Nothing needs your input; optionally, `statusline-quest next <job>` picks the next heir's job (騎士, 魔法使い, 盗賊, 僧侶, 狩人, 侍).
 - **Collections**: 49 entries (enemies, guardians, fish and finds), 40 titles and a daily quest. Companions (puppy, cat, slime) grow closer the longer they walk with you: the puppy joins attacks, the cat brings items, the slime shields you.
-- **Scenery**: day, evening and night (with fireflies), cherry blossoms in April. In winter, snow falls, slowly piles up over an hour or so, then melts away (except on the fire mountain).
+- **Scenery**: four places in each region (windmill hill, mushroom valley, oasis, igloo village, lava river, a view of the castle and more, 24 in all), changing about every 10 minutes of walking; day, evening and night (with fireflies), cherry blossoms in April. In winter, snow falls, slowly piles up over an hour or so, then melts away (except on the fire mountain).
 
 If you run Claude Code in several terminals, they all share one adventure: every window shows the same knight and the same events, and extra windows do not speed it up (session reactions and the Bug Monster are per window; experience adds up across windows).
 

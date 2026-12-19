@@ -13,12 +13,15 @@ const (
 	HOT_REGION  = 4    // ほのおの山道。降っても積もらない
 )
 
-// 雪の色: 草の上、草の上の影、道の上、道の上の影、文字
-var SNOW_COLORS = map[string][5]int{
-	"day":     {189, 153, 188, 251, 16},
-	"evening": {182, 146, 181, 145, 16},
-	"night":   {103, 67, 102, 59, 16},
+// 雪の色: 草の上、草の上の影、道の上、道の上の影
+var SNOW_COLORS = map[string][4]int{
+	"day":     {189, 153, 188, 251},
+	"evening": {182, 146, 181, 145},
+	"night":   {103, 67, 102, 59},
 }
+
+// CAP_COLORS は、木や屋根に積もった雪。地面の雪より明るくして、形が分かるようにする。
+var CAP_COLORS = map[string]int{"day": 231, "evening": 225, "night": 147}
 
 func isWinter(now V) bool {
 	m := int(ltime(now).Month())
@@ -50,7 +53,9 @@ func snowAt(now V, region int) (fall, depth float64) {
 	return fall, depth
 }
 
-// pileSnow は、積もった雪を地面に描く。草から先に白くなり、踏まれる道は遅れる。
+// pileSnow は、積もった雪を地面に描く。地面の熱が届きにくい木や屋根が先（scenery）、
+// 次に草、地面の熱が残る道は最後に白くなる。
+// 積もりきっても地の色を半分ほど残す（全部白くすると、どの地方にいるのか分からなくなる）。
 func (f *Field) pileSnow(scroll int64, depth float64) {
 	if depth <= 0 {
 		return
@@ -60,11 +65,11 @@ func (f *Field) pileSnow(scroll int64, depth float64) {
 		return float64(crc32.ChecksumIEEE([]byte{byte(a), byte(a >> 8), byte(a >> 16), byte(a >> 24), byte(a >> 32), byte(b), k})%1000) / 1000
 	}
 	for y := 0; y < FIELD_H; y++ {
-		snow, shade, late := c[0], c[1], 0.0
+		snow, shade, late, full := c[0], c[1], 0.1, 0.56
 		if y >= PATH_TOP {
-			snow, shade, late = c[2], c[3], 0.35
+			snow, shade, late, full = c[2], c[3], 0.35, 0.42
 		}
-		cover := (depth - late) / (0.9 - late)
+		cover := (depth - late) / (1 - late) * full
 		for x := 0; x < f.w; x++ {
 			wx := int64(x) + scroll
 			// 大きなかたまりと細かい粒を混ぜて、まだらに広がるようにする
@@ -77,13 +82,6 @@ func (f *Field) pileSnow(scroll int64, depth float64) {
 				f.px[y][x] = shade
 			}
 		}
-	}
-	// 文字や絵のまわりの地の色も、半分より積もったら雪に合わせる
-	if depth >= 0.45 {
-		f.grass, f.fg = c[0], c[4]
-	}
-	if depth >= 0.65 {
-		f.path = c[2]
 	}
 }
 
@@ -104,7 +102,7 @@ func snowTalk(now V, region int) string {
 	case fall > 0 && region == HOT_REGION:
 		return "雪が 地面に つく前に とけていく"
 	case fall > 0 && depth >= 0.9:
-		return "まっしろだ… 道は どこだっけ"
+		return "だいぶ つもったな。足あとが ついてくる"
 	case fall > 0 && depth >= 0.45:
 		return "雪が つもってきた"
 	case fall > 0:
