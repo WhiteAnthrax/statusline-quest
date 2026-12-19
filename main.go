@@ -694,6 +694,7 @@ func bookMain() string {
 			out = append(out, "  "+G+REGIONS[l.I].Name+R+" "+l.Text)
 		}
 	}
+	out = append(out, reportBook(adv, C, D, R)...)
 	out = append(out, "")
 	var got []string
 	for _, n := range TITLE_NAMES {

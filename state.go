@@ -590,7 +590,7 @@ var advDefaults = []struct {
 	{"cat_joined", func() V { return false }}, {"slime", func() V { return "" }},
 	{"events", func() V { return &List{} }}, {"otoshidama", func() V { return "" }},
 	{"fireworks", func() V { return I(0) }}, {"steps", func() V { return I(-1) }},
-	{"lore", func() V { return &List{} }}, {"last_region", func() V { return nil }},
+	{"lore", func() V { return &List{} }}, {"reports", func() V { return &List{} }}, {"last_region", func() V { return nil }},
 	// 冒険者の一生（quest.go）
 	{"hero", func() V { return nil }}, {"cyc", func() V { return nil }},
 	{"ancestors", func() V { return &List{} }}, {"deaths", func() V { return I(0) }},
@@ -954,6 +954,10 @@ func applyOutcome(st, adv *Dict, p *Plan, sid string, n, nowSec int64) *Dict {
 		name := p.Find.Name
 		adv.Set("digs", add(adv.Get("digs"), I(1)))
 		incKey(items(), name, I(1))
+		if i, _ := reportOf(adv); i >= 0 && name == BUG_REPORT && !inList(itoa(i), advL(adv, "reports")) {
+			l := advL(adv, "reports")
+			l.a = append(l.a, itoa(i))
+		}
 		if name == "ふるいコイン" {
 			adv.Set("gold", add(adv.Get("gold"), I(10)))
 			adv.Set("earned", add(adv.Get("earned"), I(10)))

@@ -751,11 +751,17 @@ func stepBegin(st, adv *Dict, sid string, n, now int64) bool {
 		p.Kind, p.Stop = "fork", [2]int{12, 28}
 		cyc.Set("fork", dictOf("id", FORKS[i].ID, "pick", I(heroPick(h, rng))))
 	case gd(adv, "grave") != nil && (forced == "grave" || (gi(h, "cycles") > GRAVE_WAIT && rng.Random() < 0.12)):
-		p.Kind, p.Stop = "grave", [2]int{12, 24}
+		p.Kind, p.Stop = "grave", [2]int{12, 26}
 	}
 	if gate && p.Kind != "guardian" && pre == "" && n%3 == 0 {
 		pre = "この先に " + GUARDIANS[region].Name + "の 気配が… 支度を しよう"
 	}
+	if p.Kind == "stele" {
+		j := pickLore(adv, p.Region, n)
+		cyc.Set("lore", I(j))
+		cyc.Set("lore_new", !inList(itoa(p.Region)+"-"+itoa(j), advL(adv, "lore")))
+	}
+	pickText(adv, cyc, p, n)
 	cyc.Set("kind", p.Kind)
 	cyc.Set("pre", pre)
 	cyc.Set("ename", p.Ename)
@@ -794,6 +800,22 @@ func heroPick(h *Dict, rng *PyRandom) int {
 	return 2
 }
 
+// pickLore は、その地方の石碑から 1 つ選ぶ。まだ読んでいないものを先に出す。
+func pickLore(adv *Dict, region int, n int64) int {
+	all := len(REGIONS[region].Lore)
+	var unread []int
+	for j := 0; j < all; j++ {
+		if !inList(itoa(region)+"-"+itoa(j), advL(adv, "lore")) {
+			unread = append(unread, j)
+		}
+	}
+	rng := NewPyRandomV(add(mul(I64(n), I(41)), I(13)))
+	if len(unread) > 0 {
+		return unread[rng.ChoiceIdx(len(unread))]
+	}
+	return rng.ChoiceIdx(all)
+}
+
 // overlay は、記録された周期の中身を段取りへ写す。
 func overlay(p *Plan, adv *Dict, n int64) *Dict {
 	c := gd(adv, "cyc")
@@ -802,6 +824,12 @@ func overlay(p *Plan, adv *Dict, n int64) *Dict {
 	}
 	p.Kind, p.Ename, p.Base, p.Trait = gs(c, "kind"), gs(c, "ename"), gs(c, "base"), gs(c, "trait")
 	p.Region = clampInt(gi(c, "region"), 0, len(REGIONS)-1)
+	if d := gs(c, "dish"); d != "" {
+		p.Dish = d
+	}
+	if c.Get("lore") != nil {
+		p.LoreI = clampInt(gi(c, "lore"), 0, len(REGIONS[p.Region].Lore)-1)
+	}
 	if s, ok := c.Get("stop").(*List); ok && len(s.a) == 2 {
 		a, _ := intOf(s.a[0])
 		b, _ := intOf(s.a[1])
@@ -1000,8 +1028,10 @@ func passOn(st, adv, h *Dict, p *Plan, n, now int64) {
 	gen, name, job := gi(h, "gen"), gs(h, "name"), gs(h, "job")
 	region, lap := regionOf(journey(adv))
 	l := advL(adv, "ancestors")
-	l.a = append(l.a, dictOf("gen", I(gen), "name", name, "job", job, "lv", I(lv), "region", I(region), "lap", lap,
-		"cause", p.Ename, "kills", I(gi(h, "kills")), "cycles", I(gi(h, "cycles")), "t", I64(now)))
+	late := dictOf("gen", I(gen), "name", name, "job", job, "lv", I(lv), "region", I(region), "lap", lap,
+		"cause", p.Ename, "kills", I(gi(h, "kills")), "cycles", I(gi(h, "cycles")), "t", I64(now))
+	late.Set("epitaph", epitaphOf(late))
+	l.a = append(l.a, late)
 	if len(l.a) > ANCESTORS_KEEP {
 		l.a = l.a[len(l.a)-ANCESTORS_KEEP:]
 	}
@@ -1018,7 +1048,8 @@ func passOn(st, adv, h *Dict, p *Plan, n, now int64) {
 	}
 	gold := gi(adv, "gold")
 	adv.Set("grave", dictOf("gen", I(gen), "name", name, "job", job, "sword", I(gi(adv, "sword")),
-		"forge", I(gi(adv, "forge")), "guard", I(gi(adv, "guard")), "gold", I(gold-gold/2), "items", left))
+		"forge", I(gi(adv, "forge")), "guard", I(gi(adv, "guard")), "gold", I(gold-gold/2), "items", left,
+		"epitaph", gs(late, "epitaph")))
 	adv.Set("gold", I(gold/2))
 	for _, k := range []string{"sword", "forge", "guard", "ready"} {
 		adv.Set(k, I(0))

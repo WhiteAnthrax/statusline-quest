@@ -25,14 +25,14 @@ Claude Code に頼むのがいちばん手軽です。貼る文は「[Claude Cod
 ## できること
 
 - **大陸を旅する物語**: 舞台は「コードの大陸」。騎士は大陸をむしばむ「バグの王」を追って、作業した時間に応じて 6 つの地方（はじまりの草原・ささやきの森・こはくの砂丘・しろがね雪原・ほのおの山道・星ふる丘）を順に進む。地方ごとに草原の色・出やすい敵・独り言が変わり、章の物語は冒険の書で読める。最後の地方の先は 2 周目へ
-- **30 秒ごとに出来事が 1 つ起きる**: 戦闘、釣り、古い石碑（地方の言い伝えを集められる。全 18 個）、吟遊詩人（騎士の冒険を歌にする）、旅の魔法使い（Claude Code の小技を教えてくれる）、旅の商人、こいぬ、ねこ、穴掘り、料理、にわか雨、村、ちびドラゴンなど。夜だけ流れ星、季節ごとに正月・バレンタイン・七夕・夏の花火・ハロウィン・クリスマスの行事も起きる
+- **30 秒ごとに出来事が 1 つ起きる**: 戦闘、釣り、古い石碑（地方の言い伝えを集められる。全 84 個。まだ読んでいないものから見つかる）、吟遊詩人（騎士の冒険を歌にする）、旅の魔法使い（Claude Code の小技を教えてくれる）、旅の商人、こいぬ、ねこ、穴掘り（むかしのバグレポートが出ると、中身が読める。全 30 通）、料理（地方ごとの名物もある）、にわか雨、村、ちびドラゴンなど。夜だけ流れ星、季節ごとに正月・バレンタイン・七夕・夏の花火・ハロウィン・クリスマスの行事も起きる
 - **作業に反応する**（hook を入れたときだけ）: 反応の一覧は「入れ方」の手順 3 の表にあります。出来事・経験値・ゴールド・図鑑は hook が無くても動きます
 - **冒険者の一生**: HP・MP・毒・怪我があり、HP が尽きるとその冒険者は永久に倒れる。次の代は別の職業・名前で旅を受けつぐ（くわしくは「[冒険者の一生](#冒険者の一生)」）
 - **育つ**: 経験値（変更した行数と、Claude が考えていた時間で増える）でレベルが上がる。ゴールドを貯めると、旅の商人からより強い剣を買える。「ほしのかけら」で剣を、「ひかるいし」で鎧を、村のかじ屋がきたえてくれる
 - **地方の主とバグの王**: 6 つの地方の終わりに主が待ち、勝つまで次へ進めない。最後はバグの王との決戦で、冒険者たちが旅の途中で選んだ道によって結末が 3 通りに分かれる
 - **分かれ道**: ときどき二択に出会い、冒険者が自分で決める。騎士や僧侶はなさけ深く、盗賊はちゃっかりしている
 - **集める**: 図鑑 49 種（敵・主・魚・掘り出し物）、称号 40 種、仲間（こいぬ・ねこ・ぷるぷる＝スライム）、毎日変わるクエスト。仲間は一緒に歩くほどきずなが深まり（Lv10 まで）、こいぬは一緒に攻撃し、ねこは物を拾い、ぷるぷるは盾になる
-- **景色が変わる**: 昼・夕方・夜（ほたる）、冬は雪、4 月は桜
+- **景色が変わる**: 昼・夕方・夜（ほたる）、4 月は桜。冬は雪が降り、1 時間ほどかけて少しずつ積もり、やむととけていく（ほのおの山道では積もらない）
 
 Claude Code を複数の窓で同時に使っても、冒険は 1 つです。どの窓にも同じ騎士と同じ出来事が出て、進む速さは窓の数で変わりません（作業への反応とバグの魔物は窓ごと、経験値は窓ごとの作業量の合計）。
 
@@ -232,7 +232,7 @@ go install github.com/WhiteAnthrax/statusline-quest@latest
 
 - **回復**: 料理・宿屋（村）・雨宿りで回復します。Claude の手が空いている間も、焚き火で休んで回復します。危なくなると、やくそうを使ったり逃げたりします。
 - **怪我**: 大きな攻撃を受けると、腕（攻撃が弱まる）・足（よけにくい）・頭（技が出にくい）を怪我します。作業 12 分ほどか、宿屋で治ります。
-- **倒れたら**: 次の代は、先代の 3 分の 1 のレベルと半分のゴールドで始まります。はじめの 40 分ほどは「先代の加護」で受けるダメージが減ります。剣と残りの持ち物は墓に残り、あとで墓を見つけると受けつげます（その前にまた倒れると、前の墓は失われます）。
+- **倒れたら**: 次の代は、先代の 3 分の 1 のレベルと半分のゴールドで始まります。はじめの 40 分ほどは「先代の加護」で受けるダメージが減ります。剣と残りの持ち物は墓に残り、あとで墓を見つけると受けつげます。墓には、その人の旅に合わせた一文が刻まれています（その前にまた倒れると、前の墓は失われます）。
 - **残るもの**: 図鑑・称号・石碑・仲間・旅の進み具合は、代替わりしても残ります（主に敗れたときは、30 分ほど手前から歩き直します）。
 - **目安**: 早回しの計算では、1 人の平均は作業 2〜5 時間ほど（作業量が多いほど長生き）、1 周は 41〜52 時間ほどです。
 
@@ -309,14 +309,14 @@ That is 6 rows with `HERO_MODE=octant` and 10 rows by default. The field is hidd
 ### Features
 
 - **A journey across a continent**: the knight chases the Bug King across six regions (meadow, whispering forest, amber dunes, silver snowfield, fire mountain path, starfall hill), advancing with the time you spend working. Each region has its own colors, enemies and chatter, and its chapter of the story is in the adventure log. After the last region, a new lap begins.
-- **An event every 30 seconds**: battles, fishing, ancient steles (collect 18 pieces of regional lore), a bard who turns your adventure into song, a wandering wizard who shares Claude Code tips, a merchant, a puppy, a cat, digging, cooking, rain showers, villages, a baby dragon, and more. Shooting stars at night, plus seasonal events (New Year, Valentine's Day, Tanabata, summer fireworks, Halloween, Christmas).
+- **An event every 30 seconds**: battles, fishing, ancient steles (collect 84 pieces of regional lore, unread ones first), a bard who turns your adventure into song, a wandering wizard who shares Claude Code tips, a merchant, a puppy, a cat, digging (old bug reports you dig up can be read, 30 in all), cooking (with regional specialities), rain showers, villages, a baby dragon, and more. Shooting stars at night, plus seasonal events (New Year, Valentine's Day, Tanabata, summer fireworks, Halloween, Christmas).
 - **Reacts to your session** (only with the hooks installed): see the table in step 3 of Install. Events, experience, gold and the collection work without hooks.
 - **One life per hero**: heroes have HP, MP, poison and injuries. When HP runs out that hero is gone for good, and an heir with a new name and one of six jobs (knight, mage, thief, priest, hunter, samurai) takes over with a third of the level and half the gold. The sword and items stay in a grave the heir may find. Collections, titles, companions and travel progress are kept.
 - **Progression**: experience (from changed lines and Claude's thinking time) raises the hero's level. Buy stronger swords from the merchant; the village smith uses star shards and shining stones to improve sword and armor.
 - **Guardians and the Bug King**: a guardian blocks the end of each region until defeated. The final battle with the Bug King has three endings that depend on the choices your heroes made.
 - **Crossroads**: now and then the hero faces a two-way choice and decides alone, true to the job's temperament. Nothing needs your input; optionally, `statusline-quest next <job>` picks the next heir's job (騎士, 魔法使い, 盗賊, 僧侶, 狩人, 侍).
 - **Collections**: 49 entries (enemies, guardians, fish and finds), 40 titles and a daily quest. Companions (puppy, cat, slime) grow closer the longer they walk with you: the puppy joins attacks, the cat brings items, the slime shields you.
-- **Scenery**: day, evening and night (with fireflies), snow in winter, cherry blossoms in April.
+- **Scenery**: day, evening and night (with fireflies), cherry blossoms in April. In winter, snow falls, slowly piles up over an hour or so, then melts away (except on the fire mountain).
 
 If you run Claude Code in several terminals, they all share one adventure: every window shows the same knight and the same events, and extra windows do not speed it up (session reactions and the Bug Monster are per window; experience adds up across windows).
 

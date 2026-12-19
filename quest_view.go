@@ -155,10 +155,12 @@ func drawQuest(f *Field, p *Plan, t int, hero Sprite, bubble string, contact, fa
 	hero = HERO_WALK[0]
 	if p.Kind == "grave" {
 		switch g := gd(adv, "grave"); {
-		case t < 16:
+		case t < 14:
 			bubble = "これは… 先代の 墓だ"
-		case g != nil && t < 20:
+		case g != nil && t < 17:
 			bubble = "『" + itoa(gi(g, "gen")) + " 代目 " + gs(g, "job") + " " + gs(g, "name") + "』"
+		case g != nil && t < 24:
+			bubble = "『" + epitaphOf(graveOwner(adv, g)) + "』"
 		default:
 			bubble = "（手を あわせた）"
 		}
@@ -184,6 +186,18 @@ func drawQuest(f *Field, p *Plan, t int, hero Sprite, bubble string, contact, fa
 		bubble = ch.Result
 	}
 	return hero, bubble
+}
+
+// graveOwner は、墓の主の記録。墓碑銘が刻まれていない古い墓は、先祖の記録から読む。
+func graveOwner(adv, g *Dict) *Dict {
+	if gs(g, "epitaph") == "" {
+		for _, v := range advL(adv, "ancestors").a {
+			if a, ok := v.(*Dict); ok && gi(a, "gen") == gi(g, "gen") {
+				return a
+			}
+		}
+	}
+	return g
 }
 
 // ---------------------------------------------------------------- 冒険の書
@@ -239,7 +253,8 @@ func questBook(adv *Dict, region int, C, G, D, R string) []string {
 			}
 			out = append(out, "  "+itoa(gi(a, "gen"))+" 代目 "+gs(a, "job")+"の "+gs(a, "name")+" Lv"+itoa(gi(a, "lv"))+
 				"  "+REGIONS[clampInt(gi(a, "region"), 0, len(REGIONS)-1)].Name+"で "+gs(a, "cause")+"に たおれた"+
-				"  "+D+"（"+itoa(gi(a, "kills"))+" 体たおし、"+itoa(gi(a, "cycles")/2)+" 分 旅をした）"+R)
+				"  "+D+"（"+itoa(gi(a, "kills"))+" 体たおし、"+itoa(gi(a, "cycles")/2)+" 分 旅をした）"+R,
+				"      『"+epitaphOf(a)+"』")
 		}
 		if g := gd(adv, "grave"); g != nil {
 			out = append(out, "  "+D+gs(g, "name")+"の 形見が どこかの 墓に 残っている"+R)

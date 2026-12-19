@@ -204,3 +204,124 @@ func TestEverySceneDraws(t *testing.T) {
 		}
 	}
 }
+
+// 石碑は未読のものから出て、同じ周期のうちに文が変わらない。長さも画面に収まる。
+func TestStelesShowUnreadFirst(t *testing.T) {
+	setupGame(t)
+	t.Setenv("HERO_EPISODE", "stele")
+	seen := map[string]bool{}
+	for i, r := range REGIONS {
+		for _, text := range r.Lore {
+			if seen[text] {
+				t.Errorf("同じ文がある: %s", text)
+			}
+			seen[text] = true
+			if w := dispWidth(text); w > 60 {
+				t.Errorf("長すぎる（%d 桁）: %s", w, text)
+			}
+		}
+		st, adv := newGame(0)
+		adv.Set("steps", I(r.At))
+		for k := range r.Lore {
+			now := 1797622000 + int64(k)*CYCLE
+			p, res := play(st, adv, now)
+			if p.Kind != "stele" || p.Region != i || !truthy(res.Get("new")) || !truthy(gd(adv, "cyc").Get("lore_new")) {
+				t.Fatalf("%s の %d 回目が新しい石碑にならない（%s）", r.Name, k+1, p.Kind)
+			}
+			if _, _, _, q := planFor(now, WORLD, adv); q.LoreI != p.LoreI {
+				t.Errorf("%s: 読んだ後に文が変わった", r.Name)
+			}
+		}
+		if p, res := play(st, adv, 1797622000+100*CYCLE); p.Kind != "stele" || truthy(res.Get("new")) || truthy(gd(adv, "cyc").Get("lore_new")) {
+			t.Errorf("%s: 読み終えた後の扱いがおかしい", r.Name)
+		}
+	}
+}
+
+// バグレポート・料理・墓碑銘・願いごと。
+func TestNewTexts(t *testing.T) {
+	setupGame(t)
+	check := func(s string) {
+		if w := dispWidth(s); s == "" || w > 58 {
+			t.Errorf("長さがおかしい（%d 桁）: %q", w, s)
+		}
+	}
+	for _, l := range append([][]string{REPORTS, WISHES, DISHES}, REGION_DISHES...) {
+		seen := map[string]bool{}
+		for _, s := range l {
+			check(s)
+			if seen[s] {
+				t.Errorf("同じ文がある: %s", s)
+			}
+			seen[s] = true
+		}
+	}
+	if len(REGION_DISHES) != len(REGIONS) {
+		t.Fatal("地方と料理の数が合わない")
+	}
+	foes, _, _ := zukanWant()
+	for k := range foes {
+		check(epitaphFoe(k))
+	}
+	for _, j := range JOBS {
+		check(EPITAPH_JOB[j.Name])
+	}
+
+	// 未読のバグレポートから出て、全部集まる
+	t.Setenv("HERO_EPISODE", "dig")
+	st, adv := newGame(0)
+	found := 0
+	for i := int64(0); i < 1500 && found < len(REPORTS); i++ {
+		p, _ := play(st, adv, 1797622000+i*CYCLE)
+		if p.Kind == "dig" && p.Find.Name == BUG_REPORT {
+			found++
+			if n := len(advL(adv, "reports").a); n != found {
+				t.Fatalf("%d 通目なのに、記録は %d 通", found, n)
+			}
+		}
+	}
+	if found != len(REPORTS) {
+		t.Errorf("%d 通しか出ない", found)
+	}
+
+	// 料理は、地方のものも、いつものも出る。記録と表示が同じになる
+	t.Setenv("HERO_EPISODE", "cook")
+	for r := range REGIONS {
+		st, adv := newGame(0)
+		local := 0
+		for i := int64(0); i < 60; i++ {
+			adv.Set("steps", I(REGIONS[r].At))
+			before := advD(adv, "dishes").Copy()
+			p, _ := play(st, adv, 1797622000+i*CYCLE)
+			if p.Kind != "cook" {
+				continue
+			}
+			if gi(advD(adv, "dishes"), p.Dish) != gi(before, p.Dish)+1 {
+				t.Fatalf("%s が記録されない", p.Dish)
+			}
+			for _, d := range REGION_DISHES[r] {
+				if d == p.Dish {
+					local++
+				}
+			}
+		}
+		if local < 20 || local > 55 {
+			t.Errorf("%s: 名物料理が %d 回", REGIONS[r].Name, local)
+		}
+	}
+
+	// 墓碑銘は、代替わりのときに刻まれ、墓と冒険の書で同じになる
+	st, adv = newGame(0)
+	t.Setenv("HERO_EPISODE", "")
+	play(st, adv, 1797622000)
+	passOn(st, adv, gd(adv, "hero"), &Plan{Kind: "battle", Ename: "あかいこうもり"}, cycleNo(1797622000), 1797622000)
+	a := advL(adv, "ancestors").a[0].(*Dict)
+	if e := gs(a, "epitaph"); e == "" || e != epitaphOf(graveOwner(adv, gd(adv, "grave"))) {
+		t.Errorf("墓碑銘が合わない: %q", e)
+	}
+	// 刻まれていない古い記録でも読める
+	old := dictOf("gen", I(1), "name", "アルト", "job", "騎士", "lv", I(6), "cause", "へび", "kills", I(28), "cycles", I(173))
+	if e := epitaphOf(old); e == "" || e != epitaphOf(old) {
+		t.Error("古い記録の墓碑銘が読めない")
+	}
+}

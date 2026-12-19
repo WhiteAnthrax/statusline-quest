@@ -124,6 +124,8 @@ func NewField(wcells int, scroll int64) *Field {
 	} else {
 		f.tscale = 1
 	}
+	_, depth := snowAt(themeNow, themeRegion)
+	f.pileSnow(scroll, depth)
 	return f
 }
 
@@ -468,16 +470,13 @@ func rain(f *Field, now V) {
 }
 
 func seasonal(f *Field, now V) {
-	mon := int(ltime(now).Month())
-	var color, drift int
-	switch {
-	case mon == 12 || mon == 1 || mon == 2:
-		color, drift = 255, 0
-	case mon == 4:
-		color, drift = 218, 1
-	default:
+	if fall, _ := snowAt(now, themeRegion); fall > 0 {
+		snowfall(f, now, fall)
+	}
+	if ltime(now).Month() != 4 {
 		return
 	}
+	const color, drift = 218, 1
 	it, _ := intOf(pyIntConv(now))
 	for i := 0; i < f.w/6; i++ {
 		x := mod64(int64(i*53+7)-int64(drift)*it, int64(f.w))
@@ -667,6 +666,9 @@ func scene(now int64, sid string, wcells int, working bool, warn string, st *Dic
 	if p.Rtalk < 0.25 {
 		rt := REGIONS[region].Talk
 		talk = rt[mod64(n, int64(len(rt)))]
+	}
+	if s := snowTalk(nowV, region); s != "" && p.Rtalk > 0.85 {
+		talk = s
 	}
 	if len(party) > 0 && p.Ptalk < 0.2 {
 		who := party[mod64(n, int64(len(party)))]
@@ -1032,11 +1034,14 @@ func drawEpisode(f *Field, p *Plan, t int, hero Sprite, bubble string, contact, 
 			}
 			f.blit(SHOLE, contact, nil, 0)
 			bubble = "ざくざく…"
-		case 18 <= t && t < 22:
+		case 18 <= t && t < p.Stop[1]:
 			hero = HERO_WALK[0]
 			f.blit(SHOLE, contact, nil, 0)
 			f.blit(SFOUND, contact, Pal{'F': fd.Color}, 0)
 			bubble = fd.Name + "を ほりあてた！"
+			if _, text := reportOf(adv); text != "" && t >= 20 {
+				bubble = "「" + text + "」"
+			}
 		}
 	case "cook":
 		if t < 12 {
@@ -1231,7 +1236,7 @@ func drawEpisode(f *Field, p *Plan, t int, hero Sprite, bubble string, contact, 
 				bubble = "古い石碑が ある…"
 			case t < 22:
 				bubble = lore
-			case truthy(res.Get("new")):
+			case truthy(gdGet(gd(adv, "cyc"), "lore_new")): // 結果（res）が記録されるのは、この台詞より後
 				bubble = "新しい言い伝えを 書きとめた"
 			default:
 				bubble = "前にも 読んだ言い伝えだ"
