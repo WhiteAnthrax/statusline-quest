@@ -4,7 +4,7 @@
 
 ![画面のイメージ](docs/screenshot.png)
 
-[English](#english) follows the Japanese section.
+[English](#english) follows the Japanese section. The game itself also speaks English: set `HERO_LANG=en`.
 
 ## いちばん簡単な入れ方
 
@@ -258,6 +258,7 @@ v1.0 から更新したときは、今のレベル・ゴールド・剣のまま
 |---|---|
 | `HERO_MODE=octant` | 1 文字に 2×4 ドットを詰めて、草原を 4 行にする（指定なしは 8 行） |
 | `STATUSLINE_NO_HERO=1` | 草原を出さず、情報の 2 行だけにする |
+| `HERO_LANG=en` | ゲームの台詞と表示、`book` を英語にする（指定なしは日本語）。記録は共通なので、いつでも切り替えられる |
 | `HERO_STATE_DIR=<フォルダ>` | 記録の保存先を替える |
 
 環境変数は、`HERO_MODE=octant ~/.claude/…` のように `command` の先頭に付けます。`HERO_STATE_DIR` を使うときは、ステータスライン・6 つの hook・`book` のすべてに同じ値を付けてください。付け忘れたものは既定の場所に書くので、冒険の記録が 2 か所に分かれます。
@@ -288,7 +289,7 @@ MIT（[LICENSE](LICENSE)）。ドット絵と台詞はすべてこのリポジ�
 
 A pixel-art knight goes on an adventure in your [Claude Code](https://github.com/anthropics/claude-code) status line. He walks and fights while Claude is working, and sleeps by a campfire when it is idle (idle = the session transcript has not changed for 45 seconds; no hooks needed).
 
-**Note: all in-game text (speech bubbles, the adventure log) is in Japanese.**
+**The game speaks English with `HERO_LANG=en`** (speech bubbles, the labels, the adventure log); the commands below already include it. Without it, everything is in Japanese. The screenshot above shows the Japanese version. Progress is shared between the two, so you can switch at any time.
 
 ### Quickest install
 
@@ -300,7 +301,7 @@ The screenshot above shows only the field. The real status line looks like this:
 
 | Rows | Content | `HERO_MODE=octant` | default |
 |---|---|---|---|
-| Field | Knight, companions and enemies. Speech bubble on the first row; at the right end, `騎士 HP64/64 MP16/16 1396G Lv10 ████░░` (job, HP, MP, gold, level, and experience toward the next level); during a fight, only your HP and the enemy's remaining strength | 4 | 8 |
+| Field | Knight, companions and enemies. Speech bubble on the first row; at the right end, `Knight HP64/64 MP16/16 1396G Lv10 ████░░` (job, HP, MP, gold, level, and experience toward the next level); during a fight, only your HP and the enemy's remaining strength | 4 | 8 |
 | Info 1 | `[user@host dir][branch]` model, reasoning effort | 1 | 1 |
 | Info 2 | Context usage, usage limits (5-hour / weekly), cache, changed lines, elapsed time | 1 | 1 |
 
@@ -314,7 +315,7 @@ That is 6 rows with `HERO_MODE=octant` and 10 rows by default. The field is hidd
 - **One life per hero**: heroes have HP, MP, poison and injuries. When HP runs out that hero is gone for good, and an heir with a new name and one of six jobs (knight, mage, thief, priest, hunter, samurai) takes over with a third of the level and half the gold. The sword and items stay in a grave the heir may find. Collections, titles, companions and travel progress are kept.
 - **Progression**: experience (from changed lines and Claude's thinking time) raises the hero's level. Buy stronger swords from the merchant; the village smith uses star shards and shining stones to improve sword and armor.
 - **Guardians and the Bug King**: a guardian blocks the end of each region until defeated. The final battle with the Bug King has three endings that depend on the choices your heroes made.
-- **Crossroads**: now and then the hero faces a two-way choice and decides alone, true to the job's temperament. Nothing needs your input; optionally, `statusline-quest next <job>` picks the next heir's job (騎士, 魔法使い, 盗賊, 僧侶, 狩人, 侍).
+- **Crossroads**: now and then the hero faces a two-way choice and decides alone, true to the job's temperament. Nothing needs your input; optionally, `statusline-quest next <job>` picks the next heir's job (knight, mage, thief, priest, hunter, samurai).
 - **Collections**: 49 entries (enemies, guardians, fish and finds), 40 titles and a daily quest. Companions (puppy, cat, slime) grow closer the longer they walk with you: the puppy joins attacks, the cat brings items, the slime shields you.
 - **Scenery**: four places in each region (windmill hill, mushroom valley, oasis, igloo village, lava river, a view of the castle and more, 24 in all), changing about every 10 minutes of walking; day, evening and night (with fireflies), cherry blossoms in April. In winter, snow falls, slowly piles up over an hour or so, then melts away (except on the fire mountain).
 
@@ -341,7 +342,7 @@ Both the executable and your progress live under `~/.claude/statusline-quest/`. 
 Paste the following into Claude Code and it will do the work of steps 1–3 below for you. The error-prone part of a manual install is merging into an existing `settings.json` (appending to existing hook arrays, getting the commas right, backing up your old `statusLine`), and Claude Code can handle that too.
 
 ```text
-Install https://github.com/WhiteAnthrax/statusline-quest following its README. Fetch https://raw.githubusercontent.com/WhiteAnthrax/statusline-quest/main/README.md with curl and read it verbatim; use its JSON as is instead of retyping it. Verify the executable against SHA256SUMS as in step 1 of the README before installing it. Back up ~/.claude/settings.json before changing it, and keep my existing hooks. Also add the optional hooks. I will check on screen whether octants render, so tell me the test command and do not write statusLine until I answer. If octants don't render, show me how to add a font as in step 2 of the README. If they still don't render after that, drop HERO_MODE=octant.
+Install https://github.com/WhiteAnthrax/statusline-quest following its README. Fetch https://raw.githubusercontent.com/WhiteAnthrax/statusline-quest/main/README.md with curl and read it verbatim; use its JSON as is instead of retyping it. Verify the executable against SHA256SUMS as in step 1 of the README before installing it. Back up ~/.claude/settings.json before changing it, and keep my existing hooks. Also add the optional hooks. Keep HERO_LANG=en so that the game is in English. I will check on screen whether octants render, so tell me the test command and do not write statusLine until I answer. If octants don't render, show me how to add a font as in step 2 of the README. If they still don't render after that, drop HERO_MODE=octant.
 ```
 
 - If you don't want the hooks, delete "Also add the optional hooks." before pasting.
@@ -408,7 +409,7 @@ Install https://github.com/WhiteAnthrax/statusline-quest following its README. F
    ```json
    "statusLine": {
      "type": "command",
-     "command": "HERO_MODE=octant ~/.claude/statusline-quest/bin/statusline-quest",
+     "command": "HERO_LANG=en HERO_MODE=octant ~/.claude/statusline-quest/bin/statusline-quest",
      "refreshInterval": 1
    }
    ```
@@ -432,7 +433,7 @@ Install https://github.com/WhiteAnthrax/statusline-quest following its README. F
 
    ```json
    {
-     "statusLine": {"type": "command", "command": "HERO_MODE=octant ~/.claude/statusline-quest/bin/statusline-quest", "refreshInterval": 1},
+     "statusLine": {"type": "command", "command": "HERO_LANG=en HERO_MODE=octant ~/.claude/statusline-quest/bin/statusline-quest", "refreshInterval": 1},
      "hooks": {
        "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}],
        "PostToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": "~/.claude/statusline-quest/bin/statusline-quest hook", "async": true, "timeout": 5}]}],
@@ -444,7 +445,7 @@ Install https://github.com/WhiteAnthrax/statusline-quest following its README. F
    }
    ```
 
-4. **Restart Claude Code.** You should see the field and the two info lines. If nothing appears, test the executable alone with `echo '{}' | COLUMNS=100 HERO_MODE=octant ~/.claude/statusline-quest/bin/statusline-quest`, then check that `settings.json` is valid JSON (`jq empty ~/.claude/settings.json` if you have jq). A different `statusLine` in the project's `.claude/settings.json` or `.claude/settings.local.json` may also take precedence (not verified). If only the two info lines appear, the terminal is narrower than 46 columns.
+4. **Restart Claude Code.** You should see the field and the two info lines. If nothing appears, test the executable alone with `echo '{}' | COLUMNS=100 HERO_LANG=en HERO_MODE=octant ~/.claude/statusline-quest/bin/statusline-quest`, then check that `settings.json` is valid JSON (`jq empty ~/.claude/settings.json` if you have jq). A different `statusLine` in the project's `.claude/settings.json` or `.claude/settings.local.json` may also take precedence (not verified). If only the two info lines appear, the terminal is narrower than 46 columns.
 
 #### When Claude Code installs it
 
@@ -480,7 +481,7 @@ Earlier versions were a single Python file (`~/.claude/statusline-quest.py`). Pr
 Shows your bestiary, titles, companions and items:
 
 ```sh
-~/.claude/statusline-quest/bin/statusline-quest book
+HERO_LANG=en ~/.claude/statusline-quest/bin/statusline-quest book
 ```
 
 ### Options
@@ -489,9 +490,10 @@ Shows your bestiary, titles, companions and items:
 |---|---|
 | `HERO_MODE=octant` | Pack 2×4 dots per cell for a 4-row field (default: 8 rows) |
 | `STATUSLINE_NO_HERO=1` | Hide the field and show only the two info lines |
+| `HERO_LANG=en` | Show the game and `book` in English (default: Japanese). The hooks do not need it |
 | `HERO_STATE_DIR=<dir>` | Change where progress is saved |
 
-Put variables in front of the command, like `HERO_MODE=octant ~/.claude/…`. If you use `HERO_STATE_DIR`, set the same value on the status line, all six hooks and `book`; otherwise records end up split between two places.
+Put variables in front of the command, like `HERO_LANG=en HERO_MODE=octant ~/.claude/…`. If you use `HERO_STATE_DIR`, set the same value on the status line, all six hooks and `book`; otherwise records end up split between two places.
 
 ### Update and uninstall
 

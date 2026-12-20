@@ -514,6 +514,7 @@ func hourTalk(now V) string {
 
 // ---------------------------------------------------------------- 吹き出し・仲間
 func putBubble(f *Field, tx int, bubble string, lvLabel string, wcells int) {
+	bubble = tr(bubble)
 	room := floorDiv(wcells-tx, f.tscale) - 1
 	lab := dispWidth(lvLabel) + 2
 	if bubble != "" && dispWidth(bubble) > room-lab {
@@ -887,7 +888,7 @@ func scene(now int64, sid string, wcells int, working bool, warn string, st *Dic
 				bubble = "第" + strconv.Itoa(li+1) + "章 " + REGIONS[li].Name + "に たどりついた！"
 			}
 		} else if le(I(6), ageR) && lt(ageR, I(14)) {
-			bubble = sliceRunes(REGIONS[li].Chapter, 40)
+			bubble = chapterLine(REGIONS[li].Chapter)
 		}
 	}
 	if lvup && !truthy(res.Get("dead")) && beat == nil {

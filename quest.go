@@ -1115,15 +1115,16 @@ func recoverGrave(adv, g *Dict) string {
 // nextMain は `statusline-quest next <職業>`。次の代の職業を決めておく。
 func nextMain(arg string) (string, bool) {
 	names := []string{}
+	job := jobByArg(arg)
 	for _, j := range JOBS {
-		names = append(names, j.Name)
-		if j.Name == arg {
+		names = append(names, tr(j.Name))
+		if j.Name == job {
 			ok := false
-			saveAdv(NewDict(), func(adv *Dict) bool { adv.Set("next_job", arg); ok = true; return true })
+			saveAdv(NewDict(), func(adv *Dict) bool { adv.Set("next_job", job); ok = true; return true })
 			if !ok {
 				return "記録を 書けませんでした。", false
 			}
-			return "次の代は「" + arg + "」に なります。", true
+			return "次の代は「" + job + "」に なります。", true
 		}
 	}
 	return "使い方: statusline-quest next <" + strings.Join(names, "|") + ">", false

@@ -39,7 +39,7 @@ func fightLabel(adv, st *Dict, b *Beat, p *Plan) string {
 	s := "HP" + itoa(min(b.HP, mx)) + "/" + itoa(mx)
 	if b.Enemy >= 0 {
 		n := (b.Enemy + 19) / 20
-		s += " 敵" + repeatStr("■", n) + repeatStr("□", 5-n)
+		s += tr(" 敵") + repeatStr("■", n) + repeatStr("□", 5-n)
 	}
 	return s
 }

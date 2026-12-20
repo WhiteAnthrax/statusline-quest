@@ -70,7 +70,7 @@ func run() (code int) {
 		return 0
 	}
 	if len(args) == 1 && args[0] == "book" {
-		writeOut(bookMain())
+		writeOut(tr(bookMain()))
 		return 0
 	}
 	if len(args) >= 1 && args[0] == "next" {
@@ -79,7 +79,7 @@ func run() (code int) {
 			arg = args[1]
 		}
 		msg, ok := nextMain(arg)
-		writeOut(msg + "\n")
+		writeOut(tr(msg) + "\n")
 		if !ok {
 			return 2
 		}
@@ -501,10 +501,10 @@ func infoLines(data *Dict, now int64) (string, string) {
 			continue
 		}
 		p := pyRound(v)
-		seg := rl.label + " " + pctColor(p) + pstr(p) + "%" + RESET
+		seg := tr(rl.label) + " " + pctColor(p) + pstr(p) + "%" + RESET
 		ra := numv(getp(data, "rate_limits", rl.key, "resets_at"))
 		if ra != nil && (rl.always || ge(p, I(50))) {
-			seg += DIM + "(残" + fmtDur(sub(ra, nowV)) + ")" + RESET
+			seg += DIM + tr("(残") + fmtDur(sub(ra, nowV)) + ")" + RESET
 		}
 		parts = append(parts, seg)
 	}
@@ -519,16 +519,16 @@ func infoLines(data *Dict, now int64) (string, string) {
 		if left != nil && lt(I(0), left) && lt(left, I(120)) {
 			col = YELLOW
 		}
-		seg := "cache " + col + "温" + RESET
+		seg := "cache " + col + tr("温") + RESET
 		if left != nil && gt(left, I(0)) {
-			seg += DIM + "(残" + fmtDur(left) + ")" + RESET
+			seg += DIM + tr("(残") + fmtDur(left) + ")" + RESET
 		}
 		if hr := numv(getp(data, "prompt_cache", "hit_ratio")); hr != nil {
 			seg += " " + DIM + "hit" + pstr(pyRound(mul(hr, I(100)))) + "%" + RESET
 		}
 		parts = append(parts, seg)
 	} else if warm == false {
-		parts = append(parts, "cache "+CYAN+"冷"+RESET)
+		parts = append(parts, "cache "+CYAN+tr("冷")+RESET)
 	}
 	addV := or(numv(getp(data, "cost", "total_lines_added")), I(0))
 	remV := or(numv(getp(data, "cost", "total_lines_removed")), I(0))

@@ -93,6 +93,7 @@ var (
 
 // initGlobals は元のモジュールの読み込み時に決まる値（環境変数から）。
 func initGlobals() {
+	setLang(envStr("HERO_LANG"))
 	MODE = envStr("HERO_MODE")
 	if MODE == "" {
 		MODE = "half"
@@ -517,6 +518,9 @@ func updateXP(data *Dict, now V) *Dict {
 
 func fmtGold(g V) string {
 	if ge(g, I(10000)) {
+		if ENGLISH {
+			return strconv.FormatFloat(truediv(g, I(1000)).(float64), 'f', 1, 64) + "kG"
+		}
 		return strconv.FormatFloat(truediv(g, I(10000)).(float64), 'f', 1, 64) + "万G"
 	}
 	return pstr(g) + "G"
@@ -534,12 +538,12 @@ func levelView(st *Dict, now V) (int, string, Pal, bool) {
 	if hero != nil {
 		j := jobOf(job)
 		hp, hpMax, mp, mpMax := gi(hero, "hp"), maxHP(j, lv), gi(hero, "mp"), maxMP(j, lv)
-		vitals = job + " HP" + itoa(min(hp, hpMax)) + "/" + itoa(hpMax) + " MP" + itoa(min(mp, mpMax)) + "/" + itoa(mpMax)
+		vitals = tr(job) + " HP" + itoa(min(hp, hpMax)) + "/" + itoa(hpMax) + " MP" + itoa(min(mp, mpMax)) + "/" + itoa(mpMax)
 		if gi(hero, "poison") > 0 {
-			vitals += " 毒"
+			vitals += tr(" 毒")
 		}
 		if inj := gd(hero, "inj"); inj != nil {
-			vitals += " " + INJURIES[gs(inj, "kind")].Name
+			vitals += " " + tr(INJURIES[gs(inj, "kind")].Name)
 		}
 		vitals += " "
 	}

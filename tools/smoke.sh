@@ -38,4 +38,10 @@ done
 grep -q '"xp": 10,' "$tmp/state/state.json" || die "経験値がおかしい: $(cat "$tmp/state/state.json")"
 
 "$bin" book > /dev/null
+
+# 英語版
+case "$(HERO_LANG=en "$bin" book)" in *"Adventure Log"*) ;; *) false ;; esac || die "英語の冒険の書が出ない"
+esc=$(printf '\033')
+text=$(echo "$input" | HERO_LANG=en HERO_MODE=octant HERO_WORKING=0 "$bin" | sed "s/$esc\[[0-9;]*m//g")
+case "$text" in *"Knight HP"*) ;; *) false ;; esac || die "英語の草原が出ない"
 echo "OK"
