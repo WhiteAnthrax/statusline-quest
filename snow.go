@@ -2,8 +2,6 @@ package main
 
 // 冬の雪。降り始めて、少しずつ積もり、やんで、とける。時刻だけで決まるので、どの窓でも同じ景色になる。
 
-import "hash/crc32"
-
 const (
 	SNOW_PERIOD = 7200 // ひと降りの周期（秒）
 	SNOW_STOP   = 4800 // 降りやむ
@@ -13,15 +11,15 @@ const (
 	HOT_REGION  = 4    // ほのおの山道。降っても積もらない
 )
 
-// 雪の色: 草の上、草の上の影、道の上、道の上の影
-var SNOW_COLORS = map[string][4]int{
-	"day":     {189, 153, 188, 251},
-	"evening": {182, 146, 181, 145},
-	"night":   {103, 67, 102, 59},
+// 雪の色: 草の上、草の上の影、道の上
+var SNOW_COLORS = map[string][3]int{
+	"day":     {189, 153, 188},
+	"evening": {254, 146, 187},
+	"night":   {103, 67, 102},
 }
 
 // CAP_COLORS は、木や屋根に積もった雪。地面の雪より明るくして、形が分かるようにする。
-var CAP_COLORS = map[string]int{"day": 231, "evening": 225, "night": 147}
+var CAP_COLORS = map[string]int{"day": 231, "evening": 230, "night": 147}
 
 func isWinter(now V) bool {
 	m := int(ltime(now).Month())
@@ -53,33 +51,41 @@ func snowAt(now V, region int) (fall, depth float64) {
 	return fall, depth
 }
 
+// drift は、なめらかに波打つ 0〜1 の値。step ごとの乱数の間をつなぐ。
+func drift(wx, step int64, k byte) float64 {
+	i := floorDiv64(wx, step)
+	at := func(n int64) float64 { return float64(sceneHash(n, k)%1000) / 1000 }
+	t := float64(wx-i*step) / float64(step)
+	t = t * t * (3 - 2*t)
+	return at(i)*(1-t) + at(i+1)*t
+}
+
 // pileSnow は、積もった雪を地面に描く。地面の熱が届きにくい木や屋根が先（scenery）、
 // 次に草、地面の熱が残る道は最後に白くなる。
-// 積もりきっても地の色を半分ほど残す（全部白くすると、どの地方にいるのか分からなくなる）。
+// 草の雪は、道の際から上へ、なだらかな吹きだまりになって高くなる。上のほうには積もらせない
+// （全体をまだらに白くすると、地方の色も、木の形も、文字も見えにくくなる）。
 func (f *Field) pileSnow(scroll int64, depth float64) {
-	if depth <= 0 {
-		return
-	}
 	c := SNOW_COLORS[f.theme]
-	hash := func(a, b int64, k byte) float64 {
-		return float64(crc32.ChecksumIEEE([]byte{byte(a), byte(a >> 8), byte(a >> 16), byte(a >> 24), byte(a >> 32), byte(b), k})%1000) / 1000
-	}
-	for y := 0; y < FIELD_H; y++ {
-		snow, shade, late, full := c[0], c[1], 0.1, 0.56
-		if y >= PATH_TOP {
-			snow, shade, late, full = c[2], c[3], 0.35, 0.42
-		}
-		cover := (depth - late) / (1 - late) * full
-		for x := 0; x < f.w; x++ {
-			wx := int64(x) + scroll
-			// 大きなかたまりと細かい粒を混ぜて、まだらに広がるようにする
-			v := 0.65*hash(floorDiv64(wx, 6), int64(y/3), 1) + 0.35*hash(floorDiv64(wx, 2), int64(y), 2)
-			if v >= cover {
-				continue
+	grass, path := (depth-0.1)/0.9, (depth-0.35)/0.65
+	for x := 0; x < f.w; x++ {
+		wx := int64(x) + scroll
+		if grass > 0 {
+			h := int(grass*(1.8+2.6*drift(wx, 34, 11)+1.2*drift(wx, 9, 12)) + 0.5)
+			for i := 1; i <= h; i++ {
+				col := c[0]
+				if i == 1 && h >= 3 {
+					col = c[1] // 吹きだまりの すその影
+				}
+				f.px[PATH_TOP-i][x] = col
 			}
-			f.px[y][x] = snow
-			if hash(wx, int64(y), 3) < 0.05 {
-				f.px[y][x] = shade
+		}
+		for y := PATH_TOP; path > 0 && y < FIELD_H; y++ {
+			most := 0.3
+			if y == PATH_TOP {
+				most = 0.5 // 道ばたは 踏まれにくい
+			}
+			if drift(wx, 12, byte(20+y)) < path*most {
+				f.px[y][x] = c[2]
 			}
 		}
 	}
