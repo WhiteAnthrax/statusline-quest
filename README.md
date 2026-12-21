@@ -25,7 +25,7 @@ Claude Code に頼むのがいちばん手軽です。貼る文は「[Claude Cod
 ## できること
 
 - **大陸を旅する物語**: 舞台は「コードの大陸」。騎士は大陸をむしばむ「バグの王」を追って、作業した時間に応じて 6 つの地方（はじまりの草原・ささやきの森・こはくの砂丘・しろがね雪原・ほのおの山道・星ふる丘）を順に進む。地方ごとに草原の色・出やすい敵・独り言が変わり、章の物語は冒険の書で読める。最後の地方の先は 2 周目へ
-- **30 秒ごとに出来事が 1 つ起きる**: 戦闘、釣り、古い石碑（地方の言い伝えを集められる。全 84 個。まだ読んでいないものから見つかる）、吟遊詩人（騎士の冒険を歌にする）、旅の魔法使い（Claude Code の小技を教えてくれる）、旅の商人、こいぬ、ねこ、穴掘り（むかしのバグレポートが出ると、中身が読める。全 30 通）、料理（地方ごとの名物もある）、にわか雨、村、ちびドラゴンなど。夜だけ流れ星、季節ごとに正月・バレンタイン・七夕・夏の花火・ハロウィン・クリスマスの行事も起きる
+- **30 秒ごとに出来事が 1 つ起きる**: 戦闘、釣り、古い石碑（地方の言い伝えを集められる。全 300 個。まだ読んでいないものから見つかる）、吟遊詩人（騎士の冒険を歌にする）、旅の魔法使い（Claude Code の小技を教えてくれる）、旅の商人、こいぬ、ねこ、穴掘り（むかしのバグレポートが出ると、中身が読める。全 30 通）、料理（地方ごとの名物もある）、にわか雨、村、ちびドラゴンなど。夜だけ流れ星、季節ごとに正月・バレンタイン・七夕・夏の花火・ハロウィン・クリスマスの行事も起きる
 - **作業に反応する**（hook を入れたときだけ）: 反応の一覧は「入れ方」の手順 3 の表にあります。出来事・経験値・ゴールド・図鑑は hook が無くても動きます
 - **冒険者の一生**: HP・MP・毒・怪我があり、HP が尽きるとその冒険者は永久に倒れる。次の代は別の職業・名前で旅を受けつぐ（くわしくは「[冒険者の一生](#冒険者の一生)」）
 - **育つ**: 経験値（変更した行数と、Claude が考えていた時間で増える）でレベルが上がる。ゴールドを貯めると、旅の商人からより強い剣を買える。「ほしのかけら」で剣を、「ひかるいし」で鎧を、村のかじ屋がきたえてくれる
@@ -310,7 +310,7 @@ That is 6 rows with `HERO_MODE=octant` and 10 rows by default. The field is hidd
 ### Features
 
 - **A journey across a continent**: the knight chases the Bug King across six regions (meadow, whispering forest, amber dunes, silver snowfield, fire mountain path, starfall hill), advancing with the time you spend working. Each region has its own colors, enemies and chatter, and its chapter of the story is in the adventure log. After the last region, a new lap begins.
-- **An event every 30 seconds**: battles, fishing, ancient steles (collect 84 pieces of regional lore, unread ones first), a bard who turns your adventure into song, a wandering wizard who shares Claude Code tips, a merchant, a puppy, a cat, digging (old bug reports you dig up can be read, 30 in all), cooking (with regional specialities), rain showers, villages, a baby dragon, and more. Shooting stars at night, plus seasonal events (New Year, Valentine's Day, Tanabata, summer fireworks, Halloween, Christmas).
+- **An event every 30 seconds**: battles, fishing, ancient steles (collect 300 pieces of regional lore, unread ones first), a bard who turns your adventure into song, a wandering wizard who shares Claude Code tips, a merchant, a puppy, a cat, digging (old bug reports you dig up can be read, 30 in all), cooking (with regional specialities), rain showers, villages, a baby dragon, and more. Shooting stars at night, plus seasonal events (New Year, Valentine's Day, Tanabata, summer fireworks, Halloween, Christmas).
 - **Reacts to your session** (only with the hooks installed): see the table in step 3 of Install. Events, experience, gold and the collection work without hooks.
 - **One life per hero**: heroes have HP, MP, poison and injuries. When HP runs out that hero is gone for good, and an heir with a new name and one of six jobs (knight, mage, thief, priest, hunter, samurai) takes over with a third of the level and half the gold. The sword and items stay in a grave the heir may find. Collections, titles, companions and travel progress are kept.
 - **Progression**: experience (from changed lines and Claude's thinking time) raises the hero's level. Buy stronger swords from the merchant; the village smith uses star shards and shining stones to improve sword and armor.

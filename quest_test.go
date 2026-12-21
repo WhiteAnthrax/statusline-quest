@@ -222,9 +222,17 @@ func TestStelesShowUnreadFirst(t *testing.T) {
 		}
 		st, adv := newGame(0)
 		adv.Set("steps", I(r.At))
+		now := int64(1797622000)
+		next := func() (*Plan, *Dict) { // 分かれ道は石碑より先に来ることがあるので、飛ばす
+			for {
+				now += CYCLE
+				if p, res := play(st, adv, now); p.Kind != "fork" {
+					return p, res
+				}
+			}
+		}
 		for k := range r.Lore {
-			now := 1797622000 + int64(k)*CYCLE
-			p, res := play(st, adv, now)
+			p, res := next()
 			if p.Kind != "stele" || p.Region != i || !truthy(res.Get("new")) || !truthy(gd(adv, "cyc").Get("lore_new")) {
 				t.Fatalf("%s の %d 回目が新しい石碑にならない（%s）", r.Name, k+1, p.Kind)
 			}
@@ -232,7 +240,7 @@ func TestStelesShowUnreadFirst(t *testing.T) {
 				t.Errorf("%s: 読んだ後に文が変わった", r.Name)
 			}
 		}
-		if p, res := play(st, adv, 1797622000+100*CYCLE); p.Kind != "stele" || truthy(res.Get("new")) || truthy(gd(adv, "cyc").Get("lore_new")) {
+		if p, res := next(); p.Kind != "stele" || truthy(res.Get("new")) || truthy(gd(adv, "cyc").Get("lore_new")) {
 			t.Errorf("%s: 読み終えた後の扱いがおかしい", r.Name)
 		}
 	}
