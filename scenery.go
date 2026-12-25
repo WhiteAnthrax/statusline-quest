@@ -128,6 +128,9 @@ func sceneHash(a int64, k byte) uint32 {
 // placeAt は、世界の座標 wx にある場所。
 func placeAt(region int, wx int64) *Place {
 	l := PLACES[clampInt(region, 0, len(PLACES)-1)]
+	if themeDungeon >= 0 {
+		l = DPLACES[themeDungeon]
+	}
 	return &l[mod64(floorDiv64(wx, PLACE_W), int64(len(l)))]
 }
 
@@ -148,7 +151,7 @@ func (f *Field) sceneColor(ch byte, depth float64) int {
 	if c, ok := f.sceneCols[ch]; ok {
 		return c
 	}
-	c, g := xtermRGB(PROP_PAL[ch]), xtermRGB(regionPalette(f.theme, themeRegion)[0])
+	c, g := xtermRGB(PROP_PAL[ch]), xtermRGB(f.grass)
 	mul, keep := [3]float64{1, 1, 1}, 0.72
 	glow := ch == 'O' || ch == 'o' || ch == 'Y' || ch == 'G'
 	switch f.theme {

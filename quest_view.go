@@ -54,6 +54,8 @@ func foeArt(p *Plan) ([2]Sprite, Pal) {
 		}
 	case "dragon":
 		return [2]Sprite{SDRAGON, SDRAGON_2}, nil
+	case "dboss":
+		return DUNGEONS[clampInt(p.Region, 0, len(DUNGEONS)-1)].Art, nil
 	case "golden":
 		return ENEMIES["ぷるぷる"], GOLD_PAL
 	}
@@ -91,12 +93,14 @@ func drawFight(f *Field, p *Plan, t int, hero Sprite, bubble string, contact, fa
 				bubble = p.Ename + "との 戦いは つづく…！"
 			case p.Kind == "guardian":
 				bubble = GUARDIANS[p.Region].Intro
+			case p.Kind == "dboss":
+				bubble = DUNGEONS[clampInt(p.Region, 0, len(DUNGEONS)-1)].Intro
 			case p.Kind == "dragon" && t < 11:
 				bubble = "なにか大きな影が…"
 			default:
 				bubble = p.Ename + "があらわれた！" + map[string]string{"rare": "　おそろしい気配…", "hard": "　かたそうだ",
 					"fast": "　すばしこそうだ", "poison": "　毒に 気をつけろ", "thief": "　財布に 気をつけろ", "curse": "　目を あわせるな"}[p.Trait]
-				if et, ok := ENEMY_TALK[p.Base]; t >= 11 && ok && p.Kind == "battle" {
+				if et, ok := ENEMY_TALK[p.Base]; t >= 11 && ok && (p.Kind == "battle" || p.Kind == "dbattle") {
 					bubble = p.Ename + et[p.Etalk%len(et)]
 				}
 			}
@@ -131,6 +135,13 @@ func drawFight(f *Field, p *Plan, t int, hero Sprite, bubble string, contact, fa
 		f.blit(flash(SMIMIC), contact, nil, 0)
 	case "d", "h", "g", "e":
 		f.blit(flip(art[t%2]), contact, pal, 0)
+	case "k":
+		hero = SHERO_SLEEP
+		f.blit(flip(art[t%2]), contact, pal, 0)
+	case "s":
+		hero = SHERO_SLEEP
+		who, wpal := rescueArt(adv, gs(gd(cyc, "out"), "rescued"))
+		f.blit(who, contact, wpal, 0)
 	case "n":
 		if b.Enemy >= 0 {
 			f.blit(flip(art[t%2]), contact, pal, 0)

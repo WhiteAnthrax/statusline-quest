@@ -73,6 +73,21 @@ type Field struct {
 
 func NewField(wcells int, scroll int64) *Field {
 	f := &Field{w: wcells, theme: themeName}
+	if themeDungeon >= 0 {
+		f.px = make([][]int, FIELD_H)
+		f.mask = make([][]bool, FIELD_H)
+		for y := range f.px {
+			f.px[y] = make([]int, f.w)
+			f.mask[y] = make([]bool, f.w)
+		}
+		f.tscale = 1
+		if MODE == "octant" {
+			f.tscale = 2
+		}
+		f.dungeonField(DUNGEONS[themeDungeon], scroll)
+		f.scenery(themeDungeon, scroll, 0)
+		return f
+	}
 	c := regionPalette(f.theme, themeRegion)
 	grass, grassD, path, pathD := c[0], c[1], c[2], c[3]
 	f.fg = c[4]
@@ -472,6 +487,9 @@ func rain(f *Field, now V) {
 }
 
 func seasonal(f *Field, now V) {
+	if themeDungeon >= 0 {
+		return // 地下には 雪も 花びらも ふらない
+	}
 	if fall, _ := snowAt(now, themeRegion); fall > 0 {
 		snowfall(f, now, fall)
 	}
@@ -532,6 +550,9 @@ func floorDiv(a, b int) int { return int(floorDiv64(int64(a), int64(b))) }
 
 func drawFollower(f *Field, adv *Dict, who string, moving bool, t int, x int) {
 	step := moving && t%2 == 0
+	if drawPet(f, who, step, x) {
+		return
+	}
 	switch who {
 	case "puppy":
 		if step {
@@ -589,6 +610,10 @@ func scene(now int64, sid string, wcells int, working bool, warn string, st *Dic
 	adv := advOf(st)
 	region, _ := regionOf(journey(adv))
 	themeName, themeNow, themeRegion = themeOf(nowV), nowV, region
+	themeDungeon = -1
+	if dg := gd(adv, "dgn"); dg != nil {
+		themeDungeon = clampInt(gi(dg, "id"), 0, len(DUNGEONS)-1)
+	}
 	party := partyOf(adv)
 	keep := floorDiv(wcells-64, 16)
 	if keep < 0 {
@@ -632,6 +657,11 @@ func scene(now int64, sid string, wcells int, working bool, warn string, st *Dic
 
 	n, t64, rng, p := planFor(now, sid, adv)
 	t := int(t64)
+	if dungeonKind(p.Kind) {
+		themeDungeon = clampInt(p.Region, 0, len(DUNGEONS)-1)
+	} else if c := gd(adv, "cyc"); c != nil && eq(c.Get("n"), I64(n)) {
+		themeDungeon = -1 // 出たあとの周期は、もう外
+	}
 	res := NewDict()
 	if rd, ok := advD(adv, "res").Get(sid).(*Dict); ok && eq(rd.Get("n"), n) {
 		res = rd
@@ -803,12 +833,17 @@ func scene(now int64, sid string, wcells int, working bool, warn string, st *Dic
 	if p.Kind == "battle" && truthy(res.Get("slime_join")) && s1 <= t && t < s1+4 && bossBubble == "" {
 		bubble = p.Ename + "が おきあがって なかまになった！"
 	}
-	if (p.Kind == "traveler" || p.Kind == "merchant" || p.Kind == "xmas" || p.Kind == "town") && 9 <= t && t <= 24 {
+	if p.Kind == "dragon" && truthy(res.Get("drake_join")) && s1 <= t && t < s1+5 && bossBubble == "" {
+		f.blit(flip(SDRAGON), contact, DRAKE_PAL, 0)
+		bubble = "ちびドラゴンが なついた！ なかまになった！"
+	}
+	if (p.Kind == "traveler" || p.Kind == "merchant" || p.Kind == "xmas" || p.Kind == "town" || p.Kind == "owl" ||
+		p.Kind == "dgate" || p.Kind == "dchest" || p.Kind == "dtrap" || p.Kind == "dspring" || p.Kind == "dtreasure") && 9 <= t && t <= 24 {
 		tx = contact + 18
 	}
 	if fightKind(p.Kind) && 11 <= t && t < s1 {
 		tx = contact + 18 // 背の高い敵が吹き出しに隠れないよう、右へずらす
-		if p.Kind == "guardian" {
+		if p.Kind == "guardian" || p.Kind == "dboss" {
 			tx = contact + 26
 		}
 	}
@@ -928,8 +963,13 @@ func itoa(n int) string { return strconv.Itoa(n) }
 func drawEpisode(f *Field, p *Plan, t int, hero Sprite, bubble string, contact, far, s1 int, now V, adv *Dict, res *Dict) (Sprite, string) {
 	kind := p.Kind
 	switch kind {
-	case "battle", "golden", "halloween", "dragon", "guardian":
+	case "battle", "golden", "halloween", "dragon", "guardian", "dbattle", "dboss":
 		return drawFight(f, p, t, hero, bubble, contact, far, adv, res)
+	case "dgate", "dchest", "dtrap", "dspring", "dwalk", "drest", "dexit", "dtreasure":
+		return drawDungeon(f, p, t, hero, bubble, contact, far, adv, res)
+	case "owl":
+		n, _ := intOf(gdGet(gd(adv, "cyc"), "n"))
+		return drawOwl(f, p, t, hero, bubble, contact, far, adv, res, n)
 	case "fork", "grave":
 		return drawQuest(f, p, t, hero, bubble, contact, far, adv)
 	case "fishing":
@@ -1022,6 +1062,8 @@ func drawEpisode(f *Field, p *Plan, t int, hero Sprite, bubble string, contact, 
 					bubble = "こいぬは おうちへ かえっていった"
 					if gt(left, I(0)) {
 						bubble += "（あと " + pstr(left) + " 回会えば…？）"
+					} else {
+						bubble += "（もうすこしで なつきそう…）"
 					}
 				}
 			}
@@ -1109,7 +1151,8 @@ func drawEpisode(f *Field, p *Plan, t int, hero Sprite, bubble string, contact, 
 			}
 		}
 	case "cat":
-		joinedNow := truthy(res.Get("joined")) || (!truthy(adv.Get("cat_joined")) && ge(add(adv.Get("cat"), I(1)), I(CAT_JOIN)))
+		cn, _ := intOf(gdGet(gd(adv, "cyc"), "n"))
+		joinedNow := truthy(res.Get("joined")) || (!truthy(adv.Get("cat_joined")) && willJoin(cn, "cat", gi(adv, "cat"), CAT_JOIN))
 		switch {
 		case t < 12:
 			f.blit(flip(SCAT), come(t, 0, 12, contact, far), nil, 0)

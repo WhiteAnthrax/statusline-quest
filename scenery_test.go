@@ -8,7 +8,7 @@ func TestSceneryShapes(t *testing.T) {
 		t.Fatal("地方と場所の数が合わない")
 	}
 	used := map[string]bool{"": true}
-	for _, l := range PLACES {
+	for _, l := range append(append([][]Place(nil), PLACES...), DPLACES...) {
 		for _, pl := range l {
 			for _, p := range pl.Props {
 				if _, ok := PROPS[p]; !ok && p != "" {

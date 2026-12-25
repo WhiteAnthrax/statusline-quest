@@ -39,6 +39,20 @@ func (d *Dict) GetOr(k string, def V) V {
 }
 
 // Set は d[k] = v（既にあるキーは位置を変えない）。
+// Del は del d[k]（無くてもよい）。
+func (d *Dict) Del(k string) {
+	if _, ok := d.m[k]; !ok {
+		return
+	}
+	delete(d.m, k)
+	for i, x := range d.keys {
+		if x == k {
+			d.keys = append(d.keys[:i:i], d.keys[i+1:]...)
+			break
+		}
+	}
+}
+
 func (d *Dict) Set(k string, v V) {
 	if _, ok := d.m[k]; !ok {
 		d.keys = append(d.keys, k)

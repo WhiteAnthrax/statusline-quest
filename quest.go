@@ -8,6 +8,7 @@ package main
 
 import (
 	"hash/crc32"
+	"strconv"
 	"strings"
 )
 
@@ -50,6 +51,44 @@ func capItems(adv *Dict) {
 	for k, n := range CARRY {
 		if gi(items, k) > n {
 			items.Set(k, I(n))
+		}
+	}
+}
+
+// goldItem は、「20ゴールド」のような品物の額。品物ではなく、所持金に足すもの。
+func goldItem(name string) (int, bool) {
+	num, ok := strings.CutSuffix(name, "ゴールド")
+	if !ok {
+		return 0, false
+	}
+	g, err := strconv.Atoi(num)
+	return g, err == nil && g > 0
+}
+
+// gainItem は、品物を持ち物に足す。ゴールドなら所持金に足す。
+func gainItem(adv *Dict, name string, n int) {
+	if g, ok := goldItem(name); ok {
+		addGold(adv, g*n)
+		return
+	}
+	addInt(advD(adv, "items"), name, n)
+}
+
+// foldGoldItems は、持ち物に品物として入ってしまったゴールドを所持金へまとめる
+// （v1.5.0 までは、クリスマスの贈り物の「20ゴールド」が持ち物に入っていた）。
+func foldGoldItems(adv *Dict) {
+	fold := func(items *Dict, add func(int)) {
+		for _, k := range append([]string(nil), items.keys...) {
+			if g, ok := goldItem(k); ok {
+				add(g * gi(items, k))
+				items.Del(k)
+			}
+		}
+	}
+	fold(advD(adv, "items"), func(g int) { addGold(adv, g) })
+	if gr := gd(adv, "grave"); gr != nil {
+		if it := gd(gr, "items"); it != nil {
+			fold(it, func(g int) { gr.Set("gold", I(gi(gr, "gold")+g)) })
 		}
 	}
 }
@@ -160,7 +199,7 @@ var PET_NAME = map[string]string{"puppy": "こいぬ", "cat": "ねこ", "slime":
 // bondLv は、一緒に歩いた周期の数から 1〜10 のきずなを出す。
 func bondLv(adv *Dict, who string) int {
 	b, lv := gi(gd(adv, "bond"), who), 1
-	for lv < 10 && b >= 10*lv*lv {
+	for lv < 10 && b >= BOND_STEP*lv*lv {
 		lv++
 	}
 	return lv
@@ -274,7 +313,8 @@ type Fight struct {
 	poison        int
 	win, fled     bool
 	dead, guard   bool
-	prayed        bool // 癒やしの祈りは 1 度の戦いで 1 回だけ
+	prayed        bool   // 癒やしの祈りは 1 度の戦いで 1 回だけ
+	rescued       string // たおれたときに助けに来た者
 }
 
 func (x *Fight) item(name string) int { return gi(gd(x.adv, "items"), name) - gi(x.used, name) }
@@ -396,6 +436,11 @@ func (x *Fight) heroTurn() {
 		x.say("a", "こいぬと 息を あわせて 攻撃！ "+itoa(d)+" のダメージ")
 		return
 	}
+	if hasPet(x.adv, "drake") && x.roll(0.04+0.01*float64(bondLv(x.adv, "drake"))) {
+		d := x.strike(1.3+0.05*float64(bondLv(x.adv, "drake")), true)
+		x.say("m", "ちびドラゴンが 火を ふいた！ "+itoa(d)+" のダメージ")
+		return
+	}
 	if x.roll(x.job.Crit) {
 		x.say("a", "クリティカル！ "+name+"に "+itoa(x.strike(2, false))+" のダメージ")
 		return
@@ -432,6 +477,12 @@ func (x *Fight) foeTurn() {
 	evade := x.job.Evade
 	if x.hurt("leg") {
 		evade /= 2
+	}
+	if hasPet(x.adv, "owl") {
+		evade += 0.02 + 0.004*float64(bondLv(x.adv, "owl"))
+	}
+	if x.item("しるべの角笛") > 0 && x.hp*100 < x.max*35 {
+		evade += 0.05
 	}
 	if x.roll(evade) {
 		x.say("e", name+"の こうげき！ ひらりと かわした")
@@ -511,6 +562,12 @@ func makeFoe(p *Plan, lv, region, lap int) Foe {
 		if region == len(GUARDIANS)-1 {
 			hp *= 1.3
 		}
+	case "dbattle":
+		k := 1.12 + DUNGEON_GOLD_X*float64(p.Room)
+		hp, atk = hp*k, atk*k
+	case "dboss":
+		d := DUNGEONS[clampInt(region, 0, len(DUNGEONS)-1)]
+		hp, atk, foe.Attack, foe.Big = hp*GUARDIAN_HP*0.6, atk*GUARDIAN_ATK*0.75, d.Attack, true
 	default:
 		if p.Trait == "rare" {
 			hp, atk = hp*1.6, atk*1.5
@@ -525,7 +582,7 @@ func makeFoe(p *Plan, lv, region, lap int) Foe {
 
 func fightKind(kind string) bool {
 	switch kind {
-	case "battle", "golden", "halloween", "dragon", "guardian":
+	case "battle", "golden", "halloween", "dragon", "guardian", "dbattle", "dboss":
 		return true
 	}
 	return false
@@ -553,7 +610,23 @@ func simulate(st, adv, hero *Dict, p *Plan, n int64, lap int) *Fight {
 			x.say("g", "助けた者たちが かけつけた！（"+itoa(a)+" 人）")
 		}
 	}
+	if p.Kind == "dboss" {
+		limit = 12
+		if dg := gd(adv, "dgn"); dg != nil && gi(dg, "bmax") > 0 {
+			x.foe.HP = max(1, x.foe.Max*gi(dg, "bhp")/gi(dg, "bmax"))
+		}
+	}
 	x.run(limit)
+	if x.dead {
+		if who := x.rescuer(p); who != "" {
+			x.dead, x.fled, x.rescued = false, true, who
+			x.hp = max(1, x.max*20/100)
+			x.say("k", gs(hero, "name")+"は たおれた…")
+			x.say("s", RESCUERS[who])
+			x.say("s", "一命を とりとめた！")
+			return x
+		}
+	}
 	switch {
 	case x.dead:
 		x.say("d", gs(hero, "name")+"は 力つきた…")
@@ -561,7 +634,7 @@ func simulate(st, adv, hero *Dict, p *Plan, n int64, lap int) *Fight {
 	case x.win:
 		x.reward(p)
 	case x.fled:
-	case p.Kind == "guardian":
+	case p.Kind == "guardian" || p.Kind == "dboss":
 		x.say("e", x.foe.Name+"は まだ 立っている… 戦いは つづく")
 	default:
 		x.fled = true
@@ -587,6 +660,13 @@ func (x *Fight) reward(p *Plan) {
 		} else {
 			x.say("p", GUARDIANS[p.Region].Last)
 		}
+	case p.Kind == "dboss":
+		g = 150 * (p.Region + 1)
+		addInt(x.gain, "やくそう", 1)
+		addInt(x.gain, "ほしのかけら", 2)
+		x.say("p", DUNGEONS[p.Region].Last)
+	case p.Kind == "dbattle":
+		g = g*2 + 4*p.Region
 	case p.Kind == "halloween":
 		g *= 2
 		addInt(x.gain, "おかし", 1)
@@ -631,8 +711,8 @@ func (x *Fight) reward(p *Plan) {
 }
 
 func (x *Fight) give(item, pose, text string) {
-	if strings.HasSuffix(item, "ゴールド") {
-		x.gold += 20
+	if g, ok := goldItem(item); ok {
+		x.gold += g
 	} else {
 		addInt(x.gain, item, 1)
 	}
@@ -735,7 +815,18 @@ func stepBegin(st, adv *Dict, sid string, n, now int64) bool {
 	prepared := hp >= 85 && gd(h, "inj") == nil && gi(h, "poison") == 0 && gi(adv, "ready") >= 6 &&
 		(lv >= REGION_LV[region]+24*lap-1 || gi(adv, "ready") >= 60)
 	cyc := dictOf("n", I64(n))
+	if dungeonKind(forced) && gd(adv, "dgn") == nil {
+		adv.Set("dgn", dictOf("id", I(region), "room", I(0), "depth", I(4), "gold", I(0), "items", NewDict()))
+		if forced == "dboss" || forced == "dtreasure" {
+			gd(adv, "dgn").Set("room", I(4+map[string]int{"dboss": 0, "dtreasure": 1}[forced]))
+		}
+	}
 	switch {
+	case gd(adv, "dgn") != nil:
+		dungeonRoom(st, adv, h, lv, p, rng, cyc, forced)
+		if pre == "" && p.Kind != "dexit" && p.Kind != "dtreasure" {
+			pre = DUNGEONS[p.Region].Name + " " + itoa(p.Room+1) + " 部屋目"
+		}
 	case forced == "guardian" || (gate && (prepared || (guardianOn && hp >= 30))):
 		p.Kind, p.Ename, p.Base, p.Trait = "guardian", GUARDIANS[region].Name, GUARDIANS[region].Name, "normal"
 		if region == 2 {
@@ -752,6 +843,10 @@ func stepBegin(st, adv *Dict, sid string, n, now int64) bool {
 		cyc.Set("fork", dictOf("id", FORKS[i].ID, "pick", I(heroPick(h, rng))))
 	case gd(adv, "grave") != nil && (forced == "grave" || (gi(h, "cycles") > GRAVE_WAIT && rng.Random() < 0.12)):
 		p.Kind, p.Stop = "grave", [2]int{12, 26}
+	case !gate && (forced == "" || forced == "dgate") && dungeonFound(adv, rng, forced):
+		p.Kind, p.Stop = "dgate", dungeonStop("dgate")
+		ready := hp >= 60 && gd(h, "inj") == nil && gi(h, "poison") == 0
+		cyc.Set("dg", dictOf("enter", ready || forced == "dgate", "depth", I(dungeonDepth(rng))))
 	}
 	if gate && p.Kind != "guardian" && pre == "" && n%3 == 0 {
 		pre = "この先に " + GUARDIANS[region].Name + "の 気配が… 支度を しよう"
@@ -768,6 +863,7 @@ func stepBegin(st, adv *Dict, sid string, n, now int64) bool {
 	cyc.Set("base", p.Base)
 	cyc.Set("trait", p.Trait)
 	cyc.Set("region", I(p.Region))
+	cyc.Set("room", I(p.Room))
 	if fightKind(p.Kind) {
 		x := simulate(st, adv, h, p, n, lap)
 		beats := &List{}
@@ -778,7 +874,7 @@ func stepBegin(st, adv *Dict, sid string, n, now int64) bool {
 		cyc.Set("beats", beats)
 		cyc.Set("out", dictOf("hp", I(max(0, x.hp)), "mp", I(x.mp), "inj", x.inj, "poison", I(x.poison),
 			"gold", I(x.gold), "used", x.used, "gain", x.gain, "win", x.win, "fled", x.fled, "dead", x.dead,
-			"foe_hp", I(x.foe.HP), "foe_max", I(x.foe.Max)))
+			"foe_hp", I(x.foe.HP), "foe_max", I(x.foe.Max), "rescued", x.rescued))
 	}
 	cyc.Set("stop", listOf(I(p.Stop[0]), I(p.Stop[1])))
 	adv.Set("cyc", cyc)
@@ -827,6 +923,7 @@ func overlay(p *Plan, adv *Dict, n int64) *Dict {
 	if d := gs(c, "dish"); d != "" {
 		p.Dish = d
 	}
+	p.Room = gi(c, "room")
 	if c.Get("lore") != nil {
 		p.LoreI = clampInt(gi(c, "lore"), 0, len(REGIONS[p.Region].Lore)-1)
 	}
@@ -852,6 +949,17 @@ func finishCycle(st, adv *Dict, p *Plan, res *Dict, n, now int64) bool {
 	_, gate := atGate(adv)
 	advance := !gate
 	items := advD(adv, "items")
+	dg := gd(adv, "dgn")
+	inside := dg != nil && dungeonKind(p.Kind)
+	if inside {
+		advance = false // ダンジョンの中では、大陸の旅は進まない
+	}
+	gainGold := func(g int) { addGold(adv, g) }
+	takeItem := func(k string, n int) { addInt(items, k, n) }
+	if inside {
+		gainGold = func(g int) { lootGold(adv, dg, g) }
+		takeItem = func(k string, n int) { lootItem(dg, k, n) }
+	}
 	switch p.Kind {
 	case "cook":
 		healHero(h, lv, 35, 35)
@@ -925,7 +1033,7 @@ func finishCycle(st, adv *Dict, p *Plan, res *Dict, n, now int64) bool {
 		if gi(o, "poison") > 0 {
 			h.Set("poison", I(gi(o, "poison")))
 		}
-		addGold(adv, gi(o, "gold"))
+		gainGold(gi(o, "gold"))
 		if u := gd(o, "used"); u != nil {
 			for _, k := range u.keys {
 				addInt(items, k, -gi(u, k))
@@ -936,7 +1044,7 @@ func finishCycle(st, adv *Dict, p *Plan, res *Dict, n, now int64) bool {
 				if k == "はこおばけ" {
 					incKey(advD(adv, "kills"), k, I(1))
 				} else {
-					addInt(items, k, gi(g, k))
+					takeItem(k, gi(g, k))
 				}
 			}
 		}
@@ -966,12 +1074,30 @@ func finishCycle(st, adv *Dict, p *Plan, res *Dict, n, now int64) bool {
 				healHero(h, lv, 1, 0)
 			}
 		}
+		if who := gs(o, "rescued"); who != "" {
+			note(RESCUERS[who])
+			rescuedAfter(adv, h, p, who, n, note)
+			inside = false
+		}
+		if truthy(o.Get("win")) && hasPet(adv, "fairy") {
+			healHero(h, lv, 2+bondLv(adv, "fairy")/2, 0)
+		}
+		if truthy(o.Get("win")) && gi(items, "みどりの宝珠") > 0 {
+			healHero(h, lv, 5, 0)
+		}
 		if truthy(o.Get("dead")) {
 			res.Set("dead", true)
 			passOn(st, adv, h, p, n, now)
 			res.Set("note", "")
 			return false
 		}
+	}
+	if inside {
+		dungeonFinish(adv, h, lv, p, c, res, note)
+	}
+	if p.Kind == "dgate" && truthy(gdGet(gd(c, "dg"), "enter")) {
+		adv.Set("dgn", dictOf("id", I(p.Region), "room", I(0), "depth", I(gi(gd(c, "dg"), "depth")), "gold", I(0), "items", NewDict()))
+		adv.Set("dgn_wait", I(0))
 	}
 	capItems(adv)
 	// 仲間のきずなは、一緒に歩いた分だけ深まる
@@ -1062,6 +1188,8 @@ func passOn(st, adv, h *Dict, p *Plan, n, now int64) {
 		adv.Set("steps", I(max(start, steps-60)))
 	}
 	adv.Set("gate", nil)
+	adv.Set("dgn", nil) // ダンジョンで拾った物は、もどらない
+	adv.Set("dgn_wait", I(0))
 
 	rng := NewPyRandomV(add(mul(I64(n), I(12289)), I(gen)))
 	next := gs(adv, "next_job")

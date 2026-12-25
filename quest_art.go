@@ -108,6 +108,79 @@ var REGION_ENEMIES = []RegionEnemy{
 		"DDWWWWkk", "DDWWWWkk", "DDDDWWWW", "DDDDWWWW",
 		"..DDDDDD", "....DDDD", "..DD..DD", "..DD..DD"}),
 		[]string{"が じっと 見つめている", "が まばたきを した", "は すべてを 見すかしている"}},
+	// v1.6.0 から
+	{"いたずらうさぎ", []int{0}, "fast", enemyArt(Sprite{
+		"..WW....", "..WW....", "..WWWW..", "..WWPP..",
+		"..WWPP..", "..WWWWWW", "WWWWWWWW", "WWWWkkWW",
+		"WWWWWWWW", "..WWWWPP", "....WWWW", "..WWWWWW",
+		"WWWWWWWW", "WWWWWWWW", "..WWWWWW", "WWWW..WW"}),
+		[]string{"は 耳を ぴくぴく させている", "は にんじんを かじっている", "は 足を ふみならした"}},
+	{"かかしへい", []int{0}, "hard", enemyArt(Sprite{
+		"....YYYY", "..YYYYYY", "YYYYYYYY", "..LLLLLL",
+		"..LLkkLL", "..LLLLLL", "....LLkk", "......LL",
+		"LLLLLLLL", "RRRRRRRR", "..RRRRRR", "....RRRR",
+		"......LL", "......LL", "......LL", "....LLLL"}),
+		[]string{"は 畑を 守っている つもりだ", "は 風に ゆれている", "は からすを 追いはらった"}},
+	{"もりのくま", []int{1}, "strong", enemyArt(Sprite{
+		"..LL....", "LLLL....", "LLLLLLLL", "..LLLLLL",
+		"..LLkkLL", "..LLLLLL", "....LLll", "....LLkk",
+		"LLLLLLLL", "LLLLLLLL", "LLLLllll", "LLLLllll",
+		"LLLLLLLL", "..LLLLLL", "..LLLL..", "LLLLLL.."}),
+		[]string{"は はちみつの においを かいでいる", "は 立ちあがって ほえた", "は 木で 背中を かいている"}},
+	{"いばらのつる", []int{1, 2}, "poison", enemyArt(Sprite{
+		"......TT", "....TTTT", "..TT..TT", "TTTTRRTT",
+		"..TTRRTT", "....TTTT", "..VV..TT", "VVVV..TT",
+		"..VVTTTT", "....TTVV", "..TTTTVV", "TTTT..TT",
+		"TT....TT", "TTTT..TT", "..TTTTTT", "....TTTT"}),
+		[]string{"は とげを のばしている", "は 足に からみつこうと している", "は 花を ひとつ さかせた"}},
+	{"ハゲタカ", []int{2}, "fast", enemyArt(Sprite{
+		"........", "........", "......WW", "....WWWW",
+		"....WWkk", "......RR", "LL..LLLL", "LLLLLLLL",
+		"LLLLLLLL", "..LLLLLL", "LL..LLLL", "....LLLL",
+		"....LLWW", "......LL", "......RR", "....RR.."}),
+		[]string{"は 頭の 上を 回っている", "は こちらが たおれるのを 待っている", "は 羽を ひろげた"}},
+	{"サボテンもどき", []int{2}, "hard", enemyArt(Sprite{
+		"......CC", "......CC", "..CC..CC", "..CC..CC",
+		"..CCCCCC", "....CCCC", "....CCkk", "....CCCC",
+		"CC..CCCC", "CCCCCCRR", "..CCCCCC", "....CCCC",
+		"....YYYY", "....LLLL", "..LLLLLL", "..LLLLLL"}),
+		[]string{"は サボテンの ふりを している", "は とげを 逆立てた", "は 水を ためこんでいる"}},
+	{"イエティ", []int{3}, "strong", enemyArt(Sprite{
+		"....WWWW", "..WWWWWW", "..WWAAAA", "..WWAkAA",
+		"..WWAAAA", "WWWWWWkk", "WWWWWWWW", "WWWWWWWW",
+		"WWWWWWWW", "AAWWWWWW", "AAWWWWWW", "WWWWWWWW",
+		"..WWWWWW", "..WWWW..", "..WWWW..", "WWWWWW.."}),
+		[]string{"は 胸を たたいている", "の 足あとは とても 大きい", "は 雪の 中から あらわれた"}},
+	{"ペンギンへい", []int{3}, "normal", enemyArt(Sprite{
+		"........", "........", "....kkkk", "..kkkkkk",
+		"..kkWWkk", "..kkkkWW", "..kkkkOO", "kkkkWWWW",
+		"kk..WWWW", "kk..WWWW", "kkkkWWWW", "..kkWWWW",
+		"..kkWWWW", "..kkkkWW", "....OOOO", "..OOOO.."}),
+		[]string{"は 列を つくって 行進している", "は 氷の 上を すべってきた", "は 敬礼した"}},
+	{"ほのおトカゲ", []int{4}, "fast", enemyArt(Sprite{
+		"........", "........", "........", "....RRRR",
+		"..RRRRRR", "..RRYkRR", "RRRRRRRR", "OO..RRRR",
+		"....RRRR", "RRRRRRRR", "RROOOOOO", "RROOOOOO",
+		"..RRRRRR", "RRRR..RR", "RR....RR", "RRRR..RR"}),
+		[]string{"は 舌を ちろちろ 出している", "は 岩の 上で ひなたぼっこ している", "の しっぽが 燃えている"}},
+	{"はいのまじゅつし", []int{4, 5}, "curse", enemyArt(Sprite{
+		"......DD", "....DDDD", "..DDDDDD", "DDDDDDDD",
+		"..DDEEEE", "..DDRREE", "..DDEEEE", "....EEEE",
+		"DDDDDDDD", "DDDDDDDD", "..DDDDDD", "..DDDDDD",
+		"..DDDDDD", "DDDDDDDD", "DDDDDDDD", "DDDD..DD"}),
+		[]string{"は 灰の 呪文を となえている", "は 杖を ふりあげた", "は ぶつぶつ つぶやいている"}},
+	{"ながれぼしのこ", []int{5}, "heal", enemyArt(Sprite{
+		"........", "......YY", "......YY", "....YYYY",
+		"YYYYYYYY", "..YYYYYY", "....YYkk", "....YYYY",
+		"..YYYYYY", "..YYYYYY", "..YY..YY", "YY....YY",
+		"........", "....GG..", "..GG....", "GG......"}),
+		[]string{"は きらきら またたいている", "は 空へ 帰りたそうだ", "は 願いを 聞きたがっている"}},
+	{"やみのきし", []int{5}, "strong", enemyArt(Sprite{
+		"......kk", "....kkkk", "..kkkkkk", "..kkRRkk",
+		"..kkkkkk", "....kkkk", "DDDDDDDD", "DDkkDDDD",
+		"DDkkDDDD", "DDkkDDDD", "GG..DDDD", "....kkkk",
+		"....kkkk", "....kk..", "....kk..", "..kkkk.."}),
+		[]string{"は 黒い 剣を かまえた", "は だまって こちらを 見ている", "は バグの王に 仕えている"}},
 }
 
 // 地方の終わりで待つ主（最後はバグの王）。絵は 24 ドット幅。

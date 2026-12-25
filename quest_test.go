@@ -174,7 +174,7 @@ func TestEndings(t *testing.T) {
 func TestEverySceneDraws(t *testing.T) {
 	setupGame(t)
 	MODE = "octant"
-	kinds := []string{"guardian", "fork", "grave"}
+	kinds := append([]string{"guardian", "fork", "grave", "owl"}, DUNGEON_KINDS...)
 	for _, e := range EPISODES {
 		kinds = append(kinds, e.Name)
 	}
@@ -331,5 +331,47 @@ func TestNewTexts(t *testing.T) {
 	old := dictOf("gen", I(1), "name", "アルト", "job", "騎士", "lv", I(6), "cause", "へび", "kills", I(28), "cycles", I(173))
 	if e := epitaphOf(old); e == "" || e != epitaphOf(old) {
 		t.Error("古い記録の墓碑銘が読めない")
+	}
+}
+
+// ゴールドは持ち物にならず、所持金にまとまる。前の版で持ち物に入った分も、読み込むと所持金へ移る。
+func TestGoldIsNotAnItem(t *testing.T) {
+	setupGame(t)
+	t.Setenv("HERO_EPISODE", "xmas")
+	st, adv := newGame(0)
+	got := false
+	for k := 0; k < 200 && !got; k++ {
+		before, earned := gi(adv, "gold"), gi(adv, "earned")
+		p, _ := play(st, adv, 1797622000+int64(k)*CYCLE)
+		if p.Kind != "xmas" {
+			continue
+		}
+		if g, ok := goldItem(p.Item); ok {
+			got = true
+			if gi(adv, "gold") != before+g || gi(adv, "earned") != earned+g {
+				t.Errorf("贈り物の %s が所持金に入らない: %d → %d", p.Item, before, gi(adv, "gold"))
+			}
+		}
+	}
+	if !got {
+		t.Fatal("ゴールドの贈り物が出なかった")
+	}
+	if advD(adv, "items").Has("20ゴールド") {
+		t.Error("持ち物に 20ゴールド がある")
+	}
+
+	old := dictOf("xp", I(0), "adv", dictOf("gold", I(100), "earned", I(500),
+		"items", dictOf("20ゴールド", I(10), "やくそう", I(2)),
+		"grave", dictOf("gold", I(30), "items", dictOf("20ゴールド", I(2), "ひかるいし", I(1)))))
+	a := advOf(old)
+	if gi(a, "gold") != 300 || gi(a, "earned") != 700 || advD(a, "items").Has("20ゴールド") || gi(advD(a, "items"), "やくそう") != 2 {
+		t.Errorf("持ち物のゴールドがまとまらない: gold=%d earned=%d items=%v", gi(a, "gold"), gi(a, "earned"), advD(a, "items").keys)
+	}
+	gr := gd(a, "grave")
+	if gi(gr, "gold") != 70 || gd(gr, "items").Has("20ゴールド") || gi(gd(gr, "items"), "ひかるいし") != 1 {
+		t.Errorf("墓の持ち物のゴールドがまとまらない: %d", gi(gr, "gold"))
+	}
+	if a2 := advOf(old); gi(a2, "gold") != 300 {
+		t.Errorf("読み込むたびに増える: %d", gi(a2, "gold"))
 	}
 }

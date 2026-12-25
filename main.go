@@ -645,7 +645,7 @@ func bookMain() string {
 	}
 	out = append(out, line)
 	out = append(out, gearLine(adv))
-	names := map[string]string{"puppy": "こいぬ", "cat": "ねこ", "slime": pstr(adv.Get("slime"))}
+	names := map[string]string{"puppy": "こいぬ", "cat": "ねこ", "slime": pstr(adv.Get("slime")), "owl": "ふくろう", "drake": "ちびドラゴン", "fairy": "ようせい"}
 	var party, hint []string
 	for _, w := range partyOf(adv) {
 		party = append(party, names[w]+" きずなLv"+itoa(bondLv(adv, w)))
@@ -695,6 +695,7 @@ func bookMain() string {
 		}
 	}
 	out = append(out, reportBook(adv, C, D, R)...)
+	out = append(out, dungeonBook(adv, C, D, R)...)
 	out = append(out, "")
 	var got []string
 	for _, n := range TITLE_NAMES {

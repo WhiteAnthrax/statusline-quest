@@ -25,13 +25,15 @@ Claude Code に頼むのがいちばん手軽です。貼る文は「[Claude Cod
 ## できること
 
 - **大陸を旅する物語**: 舞台は「コードの大陸」。騎士は大陸をむしばむ「バグの王」を追って、作業した時間に応じて 6 つの地方（はじまりの草原・ささやきの森・こはくの砂丘・しろがね雪原・ほのおの山道・星ふる丘）を順に進む。地方ごとに草原の色・出やすい敵・独り言が変わり、章の物語は冒険の書で読める。最後の地方の先は 2 周目へ
-- **30 秒ごとに出来事が 1 つ起きる**: 戦闘、釣り、古い石碑（地方の言い伝えを集められる。全 300 個。まだ読んでいないものから見つかる）、吟遊詩人（騎士の冒険を歌にする）、旅の魔法使い（Claude Code の小技を教えてくれる）、旅の商人、こいぬ、ねこ、穴掘り（むかしのバグレポートが出ると、中身が読める。全 30 通）、料理（地方ごとの名物もある）、にわか雨、村、ちびドラゴンなど。夜だけ流れ星、季節ごとに正月・バレンタイン・七夕・夏の花火・ハロウィン・クリスマスの行事も起きる
+- **30 秒ごとに出来事が 1 つ起きる**: 戦闘、釣り、古い石碑（地方の言い伝えを集められる。全 480 個。まだ読んでいないものから見つかる）、吟遊詩人（騎士の冒険を歌にする）、旅の魔法使い（Claude Code の小技を教えてくれる）、旅の商人、こいぬ、ねこ、穴掘り（むかしのバグレポートが出ると、中身が読める。全 30 通）、料理（地方ごとの名物もある）、にわか雨、村、ちびドラゴンなど。夜だけ流れ星とふくろう、季節ごとに正月・バレンタイン・七夕・夏の花火・ハロウィン・クリスマスの行事も起きる
 - **作業に反応する**（hook を入れたときだけ）: 反応の一覧は「入れ方」の手順 3 の表にあります。出来事・経験値・ゴールド・図鑑は hook が無くても動きます
 - **冒険者の一生**: HP・MP・毒・怪我があり、HP が尽きるとその冒険者は永久に倒れる。次の代は別の職業・名前で旅を受けつぐ（くわしくは「[冒険者の一生](#冒険者の一生)」）
 - **育つ**: 経験値（変更した行数と、Claude が考えていた時間で増える）でレベルが上がる。ゴールドを貯めると、旅の商人からより強い剣を買える。「ほしのかけら」で剣を、「ひかるいし」で鎧を、村のかじ屋がきたえてくれる
 - **地方の主とバグの王**: 6 つの地方の終わりに主が待ち、勝つまで次へ進めない。最後はバグの王との決戦で、冒険者たちが旅の途中で選んだ道によって結末が 3 通りに分かれる
+- **ダンジョン**: ときどき（作業 4 時間に 1 回ほど）、地方ごとのダンジョン（古井戸の底・古木のうろ・砂に沈んだ神殿・氷の洞窟・溶岩の坑道・星の地下迷宮）の入口が見つかることがある。中は 2〜10 部屋で、入るたびに長さが変わる。部屋ごとに戦い・宝箱（中身は宝のこともあれば、はこおばけのことも）・罠・ふしぎな泉・休憩が待ち、いちばん奥の主を倒すと宝物庫にたどり着く。宝物庫では、そのダンジョンにしかない宝（ふしぎな力を持つ）が手に入る。中にいる間は旅が進まない。拾った物は外に出たときに持ち帰る。弱っているときは入らず、危なくなると引きかえす
 - **分かれ道**: ときどき二択に出会い、冒険者が自分で決める。騎士や僧侶はなさけ深く、盗賊はちゃっかりしている
-- **集める**: 図鑑 49 種（敵・主・魚・掘り出し物）、称号 40 種、仲間（こいぬ・ねこ・ぷるぷる＝スライム）、毎日変わるクエスト。仲間は一緒に歩くほどきずなが深まり（Lv10 まで）、こいぬは一緒に攻撃し、ねこは物を拾い、ぷるぷるは盾になる
+- **集める**: 図鑑 71 種（敵・主・魚・掘り出し物）、称号 45 種、仲間 6 種、毎日変わるクエスト
+- **仲間**: こいぬ・ねこ・ぷるぷる（スライム）・ふくろう・ちびドラゴン・ようせい。どの仲間も、何度か出会ったあと、運がよければ加わる（すぐには そろわない）。一緒に歩くほどきずなが深まる（Lv10 まで。作業 1 日ぶんほどでは届かない）。こいぬは一緒に攻撃し、ねこは物を拾い、ぷるぷるは盾になり、ふくろうは攻撃をよけさせ、ちびドラゴンは火をふき、ようせいは戦いのあと傷を癒やす
 - **景色が変わる**: 地方ごとに 4 つの場所（風車の丘、きのこの谷、オアシス、かまくらの村、ようがんの川、城の見える丘など、全 24 か所）があり、10 分ほど歩くと次の場所へ移る。昼・夕方・夜（ほたる）、4 月は桜。冬は雪が降り、1 時間ほどかけて少しずつ積もり、やむととけていく（ほのおの山道では積もらない）
 
 Claude Code を複数の窓で同時に使っても、冒険は 1 つです。どの窓にも同じ騎士と同じ出来事が出て、進む速さは窓の数で変わりません（作業への反応とバグの魔物は窓ごと、経験値は窓ごとの作業量の合計）。
@@ -232,6 +234,7 @@ go install github.com/WhiteAnthrax/statusline-quest@latest
 
 - **回復**: 料理・宿屋（村）・雨宿りで回復します。Claude の手が空いている間も、焚き火で休んで回復します。危なくなると、やくそうを使ったり逃げたりします。
 - **怪我**: 大きな攻撃を受けると、腕（攻撃が弱まる）・足（よけにくい）・頭（技が出にくい）を怪我します。作業 12 分ほどか、宿屋で治ります。
+- **助けが来ることもある**: HP が尽きても、仲間や通りがかりの人（旅の僧侶・商人・村人・冒険者たち）が助けてくれることがあります。仲間が多いほど、助けは来やすくなります。助けられると代替わりせず、怪我をして、お礼にゴールドを少し渡します。ダンジョンの中なら外に運び出され、拾った物の半分を落とします。
 - **倒れたら**: 次の代は、先代の 3 分の 1 のレベルと半分のゴールドで始まります。はじめの 40 分ほどは「先代の加護」で受けるダメージが減ります。剣と残りの持ち物は墓に残り、あとで墓を見つけると受けつげます。墓には、その人の旅に合わせた一文が刻まれています（その前にまた倒れると、前の墓は失われます）。
 - **残るもの**: 図鑑・称号・石碑・仲間・旅の進み具合は、代替わりしても残ります（主に敗れたときは、30 分ほど手前から歩き直します）。
 - **目安**: 早回しの計算では、1 人の平均は作業 2〜5 時間ほど（作業量が多いほど長生き）、1 周は 41〜52 時間ほどです。
@@ -276,6 +279,9 @@ v1.0 から更新したときは、今のレベル・ゴールド・剣のまま
 
 - しろいぷるぷるは、とてもかたい
 - こいぬは、何度も会うとなつく
+- ふくろうは、夜にしか会えない
+- ちびドラゴンを何匹も倒していると、1 匹なついてくることがある
+- ようせいは、ダンジョンの泉にいる
 - 商人は、お金があるとよい剣を出す
 - 掘ると、でんせつのたまごが出ることもある
 
@@ -310,13 +316,15 @@ That is 6 rows with `HERO_MODE=octant` and 10 rows by default. The field is hidd
 ### Features
 
 - **A journey across a continent**: the knight chases the Bug King across six regions (meadow, whispering forest, amber dunes, silver snowfield, fire mountain path, starfall hill), advancing with the time you spend working. Each region has its own colors, enemies and chatter, and its chapter of the story is in the adventure log. After the last region, a new lap begins.
-- **An event every 30 seconds**: battles, fishing, ancient steles (collect 300 pieces of regional lore, unread ones first), a bard who turns your adventure into song, a wandering wizard who shares Claude Code tips, a merchant, a puppy, a cat, digging (old bug reports you dig up can be read, 30 in all), cooking (with regional specialities), rain showers, villages, a baby dragon, and more. Shooting stars at night, plus seasonal events (New Year, Valentine's Day, Tanabata, summer fireworks, Halloween, Christmas).
+- **An event every 30 seconds**: battles, fishing, ancient steles (collect 480 pieces of regional lore, unread ones first), a bard who turns your adventure into song, a wandering wizard who shares Claude Code tips, a merchant, a puppy, a cat, an owl at night, digging (old bug reports you dig up can be read, 30 in all), cooking (with regional specialities), rain showers, villages, a baby dragon, and more. Shooting stars at night, plus seasonal events (New Year, Valentine's Day, Tanabata, summer fireworks, Halloween, Christmas).
 - **Reacts to your session** (only with the hooks installed): see the table in step 3 of Install. Events, experience, gold and the collection work without hooks.
-- **One life per hero**: heroes have HP, MP, poison and injuries. When HP runs out that hero is gone for good, and an heir with a new name and one of six jobs (knight, mage, thief, priest, hunter, samurai) takes over with a third of the level and half the gold. The sword and items stay in a grave the heir may find. Collections, titles, companions and travel progress are kept.
+- **One life per hero**: heroes have HP, MP, poison and injuries. When HP runs out that hero is gone for good, and an heir with a new name and one of six jobs (knight, mage, thief, priest, hunter, samurai) takes over with a third of the level and half the gold. The sword and items stay in a grave the heir may find. Sometimes help arrives in time: a companion or a passerby (a priest, a merchant, villagers, other adventurers) saves the hero, who then lives on with an injury and pays a little gold in thanks. More companions mean better odds. In a dungeon, the rescuers carry you out and half the loot is lost. Collections, titles, companions and travel progress are kept.
 - **Progression**: experience (from changed lines and Claude's thinking time) raises the hero's level. Buy stronger swords from the merchant; the village smith uses star shards and shining stones to improve sword and armor.
 - **Guardians and the Bug King**: a guardian blocks the end of each region until defeated. The final battle with the Bug King has three endings that depend on the choices your heroes made.
+- **Dungeons**: now and then (about once every four hours of work), the hero may find the entrance to the region's dungeon (the Old Well, the Hollow of the Ancient Tree, the Sunken Temple, the Ice Cave, the Lava Mine, the Starlit Labyrinth). Each visit is 2 to 10 rooms long: battles, chests (treasure, or a mimic), traps, magic springs and rest stops, with a boss in the deepest room and a vault behind it holding a unique treasure with a special power. The journey pauses while you are inside, and loot is brought out when you leave. A weak hero won't go in, and turns back when things get dangerous.
 - **Crossroads**: now and then the hero faces a two-way choice and decides alone, true to the job's temperament. Nothing needs your input; optionally, `statusline-quest next <job>` picks the next heir's job (knight, mage, thief, priest, hunter, samurai).
-- **Collections**: 49 entries (enemies, guardians, fish and finds), 40 titles and a daily quest. Companions (puppy, cat, slime) grow closer the longer they walk with you: the puppy joins attacks, the cat brings items, the slime shields you.
+- **Collections**: 71 entries (enemies, guardians, fish and finds), 45 titles, 6 companions and a daily quest.
+- **Companions**: puppy, cat, slime, owl, baby dragon and fairy. Each one may join after a few meetings if luck allows, so they don't all show up at once. Bonds grow the longer they walk with you (up to Lv10, which takes well over a day of work). The puppy joins attacks, the cat brings items, the slime shields you, the owl helps you dodge, the baby dragon breathes fire, and the fairy heals you after battle.
 - **Scenery**: four places in each region (windmill hill, mushroom valley, oasis, igloo village, lava river, a view of the castle and more, 24 in all), changing about every 10 minutes of walking; day, evening and night (with fireflies), cherry blossoms in April. In winter, snow falls, slowly piles up over an hour or so, then melts away (except on the fire mountain).
 
 If you run Claude Code in several terminals, they all share one adventure: every window shows the same knight and the same events, and extra windows do not speed it up (session reactions and the Bug Monster are per window; experience adds up across windows).
@@ -506,6 +514,9 @@ Villagers in the village also share these as rumors.
 
 - The white slime is very tough.
 - The puppy warms up to you if you meet it many times.
+- The owl only appears at night.
+- Defeat enough baby dragons and one may take a liking to you.
+- The fairy lives in a dungeon spring.
 - The merchant offers better swords when you have more gold.
 - Digging may turn up a legendary egg.
 

@@ -607,6 +607,11 @@ var advDefaults = []struct {
 	{"karma", func() V { return I(0) }}, {"allies", func() V { return I(0) }},
 	{"lap_allies", func() V { return I(0) }}, {"lap_forks", func() V { return I(0) }},
 	{"endings", func() V { return NewDict() }}, {"last_ending", func() V { return nil }},
+	// ダンジョンと新しい仲間（dungeon.go・companions.go）
+	{"dgn", func() V { return nil }}, {"dgn_wait", func() V { return I(0) }},
+	{"dungeons", func() V { return NewDict() }}, {"rescues", func() V { return I(0) }},
+	{"owl", func() V { return I(0) }}, {"owl_joined", func() V { return false }},
+	{"drake", func() V { return false }}, {"fairy", func() V { return false }},
 }
 
 // sameType は isinstance(cur, type(v))。
@@ -652,6 +657,8 @@ func advOf(st *Dict) *Dict {
 	if !isInt(a.Get("gold")) {
 		a.Set("gold", I(0))
 	}
+	foldGoldItems(a)
+	migrateBond(a)
 	sw := a.Get("sword")
 	if !(isInt(sw) && ge(sw, I(0)) && lt(sw, I(len(SWORDS)))) {
 		a.Set("sword", I(0))
@@ -746,6 +753,12 @@ func zukanWant() (map[string]bool, map[string]bool, map[string]bool) {
 	for _, g := range GUARDIANS {
 		want[g.Name] = true
 	}
+	for _, e := range DUNGEON_FOES {
+		want[e.Name] = true
+	}
+	for _, d := range DUNGEONS {
+		want[d.Boss] = true
+	}
 	for _, k := range []string{"きんのぷるぷる", "ちびドラゴン", "はこおばけ", "バグの魔物"} {
 		want[k] = true
 	}
@@ -797,6 +810,14 @@ func partyOf(adv *Dict) []string {
 	}
 	if truthy(adv.Get("slime")) {
 		out = append(out, "slime")
+	}
+	if truthy(adv.Get("owl_joined")) {
+		out = append(out, "owl")
+	}
+	for _, k := range []string{"drake", "fairy"} {
+		if truthy(adv.Get(k)) {
+			out = append(out, k)
+		}
 	}
 	return out
 }
@@ -867,6 +888,12 @@ var TITLES = []func(a *Dict, s int) bool{
 	func(a *Dict, s int) bool { return gi(advD(a, "endings"), "slay") >= 1 },
 	func(a *Dict, s int) bool { return gi(advD(a, "endings"), "peace") >= 1 },
 	func(a *Dict, s int) bool { return gi(advD(a, "endings"), "bonds") >= 1 },
+	// v1.6.0 から
+	func(a *Dict, s int) bool { return advD(a, "dungeons").Len() >= 1 },
+	func(a *Dict, s int) bool { return advD(a, "dungeons").Len() >= len(DUNGEONS) },
+	func(a *Dict, s int) bool { return gi(a, "rescues") >= 1 },
+	func(a *Dict, s int) bool { return gi(a, "rescues") >= 10 },
+	func(a *Dict, s int) bool { return len(partyOf(a)) >= 6 },
 }
 
 func checkTitles(adv *Dict, now V) {
@@ -930,6 +957,21 @@ func applyOutcome(st, adv *Dict, p *Plan, sid string, n, nowSec int64) *Dict {
 			adv.Set("slime", p.Ename)
 			res.Set("slime_join", true)
 		}
+	case kind == "dragon":
+		won := truthy(gdGet(gd(gd(adv, "cyc"), "out"), "win"))
+		if won && !truthy(adv.Get("drake")) && gi(advD(adv, "kills"), "ちびドラゴン") >= DRAKE_KILLS &&
+			NewPyRandomV(add(mul(I64(n), I(4421)), I(9))).Random() < DRAKE_CHANCE {
+			adv.Set("drake", true)
+			res.Set("drake_join", true)
+		}
+	case kind == "owl":
+		if !truthy(adv.Get("owl_joined")) {
+			if willJoin(n, "owl", gi(adv, "owl"), OWL_JOIN) {
+				adv.Set("owl_joined", true)
+				res.Set("joined", true)
+			}
+			addInt(adv, "owl", 1)
+		}
 	case kind == "fishing":
 		incKey(advD(adv, "fish"), p.Catch.Name, I(1))
 	case kind == "traveler":
@@ -949,8 +991,9 @@ func applyOutcome(st, adv *Dict, p *Plan, sid string, n, nowSec int64) *Dict {
 			res.Set("bought", item)
 		}
 	case kind == "puppy":
+		met := gi(adv, "puppy")
 		adv.Set("puppy", add(adv.Get("puppy"), I(1)))
-		if ge(adv.Get("puppy"), I(PUPPY_JOIN)) && !truthy(adv.Get("companion")) {
+		if !truthy(adv.Get("companion")) && willJoin(n, "puppy", met, PUPPY_JOIN) {
 			adv.Set("companion", dictOf("sid", sid, "n", n))
 			res.Set("joined", true)
 		}
@@ -973,8 +1016,9 @@ func applyOutcome(st, adv *Dict, p *Plan, sid string, n, nowSec int64) *Dict {
 	case kind == "town":
 		adv.Set("towns", add(adv.Get("towns"), I(1)))
 	case kind == "cat":
+		met := gi(adv, "cat")
 		adv.Set("cat", add(adv.Get("cat"), I(1)))
-		if ge(adv.Get("cat"), I(CAT_JOIN)) && !truthy(adv.Get("cat_joined")) {
+		if !truthy(adv.Get("cat_joined")) && willJoin(n, "cat", met, CAT_JOIN) {
 			adv.Set("cat_joined", true)
 			res.Set("joined", true)
 		}
@@ -993,7 +1037,7 @@ func applyOutcome(st, adv *Dict, p *Plan, sid string, n, nowSec int64) *Dict {
 	case kind == "star":
 		adv.Set("wishes", add(adv.Get("wishes"), I(1)))
 	case kind == "xmas":
-		incKey(items(), p.Item, I(1))
+		gainItem(adv, p.Item, 1)
 	}
 	// 今日のクエスト
 	d, qk, qe, qn, qtext := dailyQuest(now)
@@ -1103,6 +1147,7 @@ type Plan struct {
 	Ptalk, Rtalk             float64
 	Stop                     [2]int
 	Region                   int
+	Room                     int // ダンジョンの中の何部屋目か
 	Lap                      V
 }
 
@@ -1111,7 +1156,7 @@ func episodeWeights(now V) []Weighted {
 	w := append([]Weighted(nil), EPISODES...)
 	h, mon, day := lt.Hour(), int(lt.Month()), lt.Day()
 	if h >= 19 || h < 5 {
-		w = append(w, Weighted{"star", 8})
+		w = append(w, Weighted{"star", 8}, Weighted{"owl", 5})
 	}
 	if mon == 12 && 20 <= day && day <= 25 {
 		w = append(w, Weighted{"xmas", 25})
@@ -1199,7 +1244,7 @@ func makePlan(rng *PyRandom, now V) *Plan {
 	p.Shiny = rng.Random() < 0.02
 	p.Inn = rng.Random() < 0.5
 	p.Rumor = choiceS(rng, RUMORS)
-	p.SlimeChance = rng.Random() < 0.03
+	p.SlimeChance = rng.Random() < SLIME_CHANCE
 	for i := 0; i < 10; i++ {
 		p.Bursts[i] = rng.Randrange(40, 200)
 	}
@@ -1255,6 +1300,8 @@ func makePlan(rng *PyRandom, now V) *Plan {
 		p.Stop = [2]int{12, 22}
 	case kind == "star":
 		p.Stop = [2]int{12, 20}
+	case kind == "owl":
+		p.Stop = [2]int{12, 22}
 	}
 	return p
 }
@@ -1308,6 +1355,12 @@ func planRaw(now int64, sid string, adv *Dict) (int64, int64, *PyRandom, *Plan) 
 		}
 	}
 	r := advD(adv, "res").Get(sid)
+	if p.Kind == "owl" && truthy(adv.Get("owl_joined")) {
+		rd, ok := r.(*Dict)
+		if !(ok && eq(rd.Get("n"), n) && truthy(rd.Get("joined"))) {
+			p.Kind, p.Stop = "star", [2]int{12, 20}
+		}
+	}
 	if p.Kind == "cat" && truthy(adv.Get("cat_joined")) {
 		rd, ok := r.(*Dict)
 		if !(ok && eq(rd.Get("n"), n) && truthy(rd.Get("joined"))) {

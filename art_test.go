@@ -28,6 +28,27 @@ func TestArtIsWellFormed(t *testing.T) {
 		check(g.Name, g.Art[0], 24)
 		check(g.Name, g.Art[1], 24)
 	}
+	for _, d := range DUNGEONS {
+		check(d.Boss, d.Art[0], 24)
+		check(d.Boss, d.Art[1], 24)
+	}
+	for _, e := range DUNGEON_FOES {
+		check(e.Name, e.Art[0], 16)
+		check(e.Name, e.Art[1], 16)
+	}
+	for name, s := range map[string]Sprite{"入口": SDOOR, "泉": SSPRING, "罠": STRAP, "宝の山": SHOARD,
+		"ふくろう": SOWL, "ふくろう2": SOWL_2, "ようせい": SFAIRY, "ようせい2": SFAIRY_2} {
+		check(name, s, 16)
+	}
+	for name, p := range PROPS {
+		w := len(p.A[len(p.A)-1])
+		if len(p.A) != 8 || w > 24 {
+			t.Errorf("景色 %s: %d 行・幅 %d", name, len(p.A), w)
+		}
+	}
+	if len(TITLES) != len(TITLE_NAMES) {
+		t.Errorf("称号の条件 %d と名前 %d の数が合わない", len(TITLES), len(TITLE_NAMES))
+	}
 	check("墓", SGRAVE, 16)
 	check("道標", SSIGN, 16)
 	for job := range JOB_LOOK {
